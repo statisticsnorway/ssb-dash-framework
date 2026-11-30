@@ -1368,6 +1368,8 @@ class NspekDashboard(ModuleBase):
     def create_distribution_figure(self, df: pd.DataFrame):
         figure_df = df.copy()
 
+        figure_df["virksomhetstype"] = figure_df["virksomhetstype"].fillna("null")
+
         figure_df["virksomhetstype_label"] = (
             figure_df["virksomhetstype"]
             .map(VIRKSOMHETSTYPE_LABELS)
@@ -1530,6 +1532,7 @@ class NspekDashboard(ModuleBase):
 
         table_df["virksomhetstype"] = (
             table_df["virksomhetstype"]
+            .fillna("null")
             .map(VIRKSOMHETSTYPE_LABELS)
             .fillna(table_df["virksomhetstype"])
         )

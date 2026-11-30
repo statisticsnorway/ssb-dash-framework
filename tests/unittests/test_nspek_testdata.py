@@ -3,7 +3,10 @@
 import tempfile
 from pathlib import Path
 
+from ssb_dash_framework.modules.nspek.nspek_dashboard import VIRKSOMHETSTYPE_LABELS
+from ssb_dash_framework.modules.nspek.nspek_dashboard import NspekDashboard
 from ssb_dash_framework.modules.nspek.nspek_dashboard import construct_sequence
+from ssb_dash_framework.modules.nspek.nspek_dashboard import get_nspek_distribution_data
 from ssb_dash_framework.modules.nspek.nspek_dashboard import get_nspek_kpis
 from ssb_dash_framework.modules.nspek.nspek_utils import get_nspek_connection
 from ssb_dash_framework.modules.nspek.nspek_utils import set_nspek_sqlite_connection
@@ -23,6 +26,8 @@ EXPECTED_TABLES = {
     "kontrollutslag",
     "ssb_foretak",
     "tema_omloepsmiddel",
+    "enhet_opplysninger",
+    "mv_registrering_vtype",
 }
 
 
@@ -137,7 +142,22 @@ def test_nspek_sqlite_seeding_and_connection() -> None:
                 year_seqs = set(reg_df[reg_df["aar"] == aar]["sekvensnummer"])
                 assert len(year_seqs - set(year_utslag["sekvensnummer"])) > 0
 
-        # 6. Verify constructing the 5 unused units assigns negative sequence numbers (-1 to -5)
+        # 6. Verify mv_registrering_vtype and distribution figure/table
+        for aar in [2024, 2025]:
+            dist_df = get_nspek_distribution_data(aar)
+            assert int(dist_df["antall"].sum()) == 32
+            assert set(dist_df["virksomhetstype"].fillna("null")) == set(
+                VIRKSOMHETSTYPE_LABELS.keys()
+            )
+            fig = NspekDashboard.create_distribution_figure(None, dist_df)  # type: ignore[arg-type]
+            assert len(fig.data) == len(VIRKSOMHETSTYPE_LABELS)
+            assert {trace.name for trace in fig.data} == set(
+                VIRKSOMHETSTYPE_LABELS.values()
+            )
+            table_div = NspekDashboard.create_distribution_table(None, dist_df)  # type: ignore[arg-type]
+            assert table_div is not None
+
+        # 7. Verify constructing the 5 unused units assigns negative sequence numbers (-1 to -5)
         for idx, orgnr in enumerate(unused_orgnrs, start=1):
             result = construct_sequence(orgnr=orgnr, aar=2024)
             assert result["status"] == "success"
@@ -147,6 +167,10 @@ def test_nspek_sqlite_seeding_and_connection() -> None:
         assert kpis_2024["antall_konstruerte"] == 5
         assert kpis_2024["antall_ske"] == 50
         assert kpis_2024["antall_totalt"] == 55
+
+        # Empty constructed sequences (without balanse/resultat rows) are not in mv_registrering_vtype
+        dist_2024_after = get_nspek_distribution_data(2024)
+        assert int(dist_2024_after["antall"].sum()) == 32
 
         with get_nspek_connection() as conn:
             ver_after_df = conn.table("v_registrering_versjon").execute()

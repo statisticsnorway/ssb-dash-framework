@@ -124,15 +124,37 @@ CREATE TABLE IF NOT EXISTS enhet_opplysninger (
     PRIMARY KEY (sekvensnummer, opplysning)
 );
 
-CREATE VIEW IF NOT EXISTS mv_registrering_vtype AS
+DROP VIEW IF EXISTS mv_registrering_vtype;
+CREATE VIEW mv_registrering_vtype AS
+WITH vtyper AS (
+    SELECT
+        tema_virksomhet.sekvensnummer,
+        tema_virksomhet.char_verdi AS virksomhetstype
+    FROM tema_virksomhet
+    WHERE tema_virksomhet.felt = 'virksomhetstype'
+)
 SELECT
     r.aar,
+    r.orgnr,
     r.sekvensnummer,
-    COALESCE(tv.char_verdi, 'null') AS virksomhetstype
-FROM registrering r
-LEFT JOIN tema_virksomhet tv
-    ON r.sekvensnummer = tv.sekvensnummer
-    AND tv.felt = 'virksomhetstype';
+    r.dato_mottatt,
+    v.virksomhetstype
+FROM v_registrering_versjon r
+LEFT JOIN vtyper v
+    ON r.sekvensnummer = v.sekvensnummer
+WHERE r.versjon_nr = r.antall_versjoner
+  AND (
+      EXISTS (
+          SELECT 1
+          FROM tema_balanse b
+          WHERE b.sekvensnummer = r.sekvensnummer
+      )
+      OR EXISTS (
+          SELECT 1
+          FROM tema_resultat rr
+          WHERE rr.sekvensnummer = r.sekvensnummer
+      )
+  );
 
 CREATE TABLE IF NOT EXISTS tema_omloepsmiddel (
     sekvensnummer INTEGER,
