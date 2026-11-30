@@ -194,8 +194,11 @@ and result mapping in the HB method helper:
    select or aggregate a strata answer, drop the unit, assign an unknown
    group, or fall back to an unstratified run. Test small-group behavior
    separately.
-6. **Parameters:** Start with Vaskify defaults unless there is a concrete need
-   to expose parameters. If exposed, validate bounds and document their units.
+6. **Parameters:** Use Vaskify's explicit API defaults in the initial version.
+   Per-variable overrides are planned after V1; before exposing them, define
+   the configurable parameters, defaults, validation, and variable mapping.
+   Team-shared configuration storage remains unresolved; see
+   `HB-CONFIG-PERSISTENCE-001` in `Issues.md`.
 7. **Results:** Agree the minimum normalized columns: identifier, period or
    period pair, original values, ratio/diagnostics where available, and a
    configurable outlier flag.
@@ -357,6 +360,8 @@ integration is deterministic and testable. They are not user-facing controls
 or an assertion that the methodology has approved alternative values. Do not
 invent framework-side statistical bounds; validate only configured types and
 the public call contract unless approved parameter constraints are documented.
+Per-variable parameter overrides are a post-V1 feature, not part of this
+initial configuration contract.
 
 Map Vaskify's `flag_hb`, `ratio`, `median_ratio`, `lower_limit`, and
 `upper_limit` into the module's result view, while retaining the returned
@@ -571,6 +576,18 @@ The first usable version is complete when:
 - HB-specific public symbols, local variables, and component IDs make their
   domain and responsibility explicit; no generic name is reused for a
   different concept without documenting the shared interface meaning.
+
+## Future design constraints
+
+* HB completion is based on a confirmed save of the HB-related value, not the
+  submission workflow status. Its representation and Data Editor update
+  signal remain open. Confirmed edited points stay visible but are faded.
+* HB runs remain manual. Results are stale when a relevant saved edit is newer
+  than the data snapshot represented by the displayed result; show that state
+  without automatically rerunning the method.
+* The initial integration uses explicit Vaskify API defaults. Per-variable
+  overrides are deferred; the parameter set and shared configuration contract
+  remain undecided, and no storage location is approved.
 
 ## Risks and open decisions
 

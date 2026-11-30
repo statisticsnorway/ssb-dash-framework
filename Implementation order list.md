@@ -206,11 +206,18 @@
 
 -- At this point the initial implementation and documentation tasks should be complete. And we are working on the next version. This is a cutoff point for v1 tasks. ---
 
-28. **restrictions_research.md**
+28. **Visually distinguish edited units and indicate stale HB results**
+   - Determine how to observe a successfully saved HB-related edit separately from the submission workflow status. Do not infer an HB edit from `Ferdig`; coordinate with the Data Editor owners on a reusable update signal if needed.
+   - Fade chart points only for units with a confirmed saved HB edit, while keeping their points visible.
+   - Record the time of each HB run and relevant saved edits; consider results stale when a relevant edit is newer than the latest run.
+   - Keep HB execution manual and display a stale-results indicator until the user reruns the method. Do not trigger automatic reruns.
+   - Add focused tests for saved-edit eligibility, stale detection, and the chart/UI states.
+
+29. **restrictions_research.md**
    - Look at the restrictions research document to understand the timing and feedback recommendations for user approval.
 
-29. **Implement fixes for ISSUES where possible**
+30. **Implement fixes for ISSUES where possible**
    - If approved follow trough in v2.
 
-30. **nice to haves** 
-   - Show analysis context with results. A compact label with the selected variable and actual (t-1, t) periods would make results easier to interpret independently of the selector state. This is optional; the shared selector already supplies that context. 
+31. **nice to haves**
+   - Show analysis context with results. A compact label with the selected variable and actual (t-1, t) periods would make results easier to interpret independently of the selector state. This is optional; the shared selector already supplies that context.
