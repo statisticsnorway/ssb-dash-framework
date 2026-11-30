@@ -1,9 +1,11 @@
 import logging
 from collections.abc import Callable
-from io import StringIO
+import json
+from typing import Any
 from unittest.mock import Mock
 
 import dash_bootstrap_components as dbc
+from dash_iconify import DashIconify
 import pandas as pd
 import pytest
 from dash import Input
@@ -40,7 +42,9 @@ class StubHBDataHandler(HBDataHandlerMeta):
                 "value": [10.0, 12.0],
             }
         )
-        self.hb_warnings = (HBDataWarning("Missing value.", "unit-1", "2023"),)
+        self.hb_warnings: tuple[HBDataWarning, ...] = (
+            HBDataWarning("Missing value.", "unit-1", "2023"),
+        )
 
     def get_hb_dataframe(
         self,
@@ -91,15 +95,17 @@ def _component_ids(component: Component) -> set[str]:
 
 def _capture_hb_method_callbacks(
     monkeypatch: pytest.MonkeyPatch,
-) -> list[tuple[tuple[object, ...], dict[str, object], Callable[..., object]]]:
+) -> list[tuple[tuple[object, ...], dict[str, object], Callable[..., Any]]]:
     captured_callbacks: list[
-        tuple[tuple[object, ...], dict[str, object], Callable[..., object]]
+        tuple[tuple[object, ...], dict[str, object], Callable[..., Any]]
     ] = []
 
-    def capture_callback(*dependencies: object, **kwargs: object):
+    def capture_callback(
+        *dependencies: object, **kwargs: object
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         def register(
-            callback_function: Callable[..., object],
-        ) -> Callable[..., object]:
+            callback_function: Callable[..., Any],
+        ) -> Callable[..., Any]:
             captured_callbacks.append((dependencies, kwargs, callback_function))
             return callback_function
 
@@ -129,6 +135,7 @@ def test_hb_method_initializes_modulebase_with_injected_handler(
     )
 
     assert hb_method.label == "HB metoden"
+    assert isinstance(hb_method.icon, DashIconify)
     assert hb_method.icon.icon == "keyline-icons:pencil-ruler-sharp-duotone"
     assert hb_method.hb_data_handler is hb_data_handler
     assert isinstance(hb_method.module_layout, html.Div)
@@ -752,7 +759,9 @@ def test_hb_module_integration_with_fake_handler_avoids_production_backend(
     )
     fake_hb_data_handler = FakeHBDataHandler(hb_input_dataframe)
 
-    def production_backend_must_not_be_called(*args: object, **kwargs: object):
+    def production_backend_must_not_be_called(
+        *args: object, **kwargs: object
+    ) -> None:
         raise AssertionError("The fake-handler integration test accessed the backend.")
 
     monkeypatch.setattr(
@@ -777,9 +786,13 @@ def test_hb_module_integration_with_fake_handler_avoids_production_backend(
             "selector_period_value": "2024",
         }
     )
-    normalized_hb_result_dataframe = pd.read_json(
-        StringIO(hb_result_store_data["hb_result_dataframe_json"]),
-        orient="split",
+    hb_result_json = hb_result_store_data["hb_result_dataframe_json"]
+    assert isinstance(hb_result_json, str)
+    hb_result_payload = json.loads(hb_result_json)
+    normalized_hb_result_dataframe = pd.DataFrame(
+        hb_result_payload["data"],
+        columns=hb_result_payload["columns"],
+        index=hb_result_payload["index"],
     )
 
     assert fake_hb_data_handler.requests[0].selected_hb_variable == "omsetning"

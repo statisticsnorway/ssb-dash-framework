@@ -6,7 +6,7 @@ import pandas as pd
 
 from ssb_dash_framework.utils.config_tools.connection import get_connection
 from ssb_dash_framework.utils.core_query_functions import (
-    active_no_duplicates_refnr_list,
+    active_no_duplicates_refnr_list as active_no_duplicates_refnr_list,
 )
 
 
@@ -150,7 +150,12 @@ class AltinnHBCandidateRetriever:
                 selected_field_answers.indeks,
             )
 
-            return candidate_records.to_pandas()
+            candidate_records_dataframe = candidate_records.to_pandas()
+            if not isinstance(candidate_records_dataframe, pd.DataFrame):
+                raise TypeError(
+                    "Altinn candidate query did not return a pandas DataFrame."
+                )
+            return candidate_records_dataframe
 
     def get_feltsti_for_hb_variable(self, selected_hb_variable: str) -> str:
         """Return the configured exact Altinn field path for an HB variable."""

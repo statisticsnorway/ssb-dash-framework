@@ -1,9 +1,9 @@
 """Normalize selected Altinn HB answers to the common HB data contract."""
 
+import math
 from numbers import Real
 
 import pandas as pd
-from pandas.api.types import is_bool_dtype
 from pandas.api.types import is_scalar
 
 from .data_handler import HBDataResult
@@ -75,6 +75,9 @@ def normalize_altinn_hb_candidate_records(
         sort=False,
         dropna=False,
     ):
+        if not isinstance(period, str) or not isinstance(unit_id, str):
+            raise TypeError("Altinn HB period and identifier values must be strings.")
+
         exact_field_answers = unit_period_records.loc[
             unit_period_records["feltsti"].eq(selected_feltsti).fillna(False)
         ]
@@ -171,18 +174,23 @@ def _convert_altinn_hb_value(
     *,
     unit_id: str,
     period: str,
-) -> Real:
-    if is_scalar(raw_value) and pd.isna(raw_value):
+) -> float:
+    if raw_value is None or raw_value is pd.NA or raw_value is pd.NaT:
         return float("nan")
-
-    try:
-        numeric_value = pd.to_numeric(raw_value, errors="raise")
-    except (TypeError, ValueError) as error:
-        raise _altinn_value_error(raw_value, unit_id, period) from error
-
-    if is_bool_dtype(type(numeric_value)) or not isinstance(numeric_value, Real):
+    if isinstance(raw_value, bool):
         raise _altinn_value_error(raw_value, unit_id, period)
-    return numeric_value
+
+    if isinstance(raw_value, Real):
+        numeric_value = float(raw_value)
+    elif isinstance(raw_value, str | bytes):
+        try:
+            numeric_value = pd.to_numeric(raw_value, errors="raise")
+        except (TypeError, ValueError) as error:
+            raise _altinn_value_error(raw_value, unit_id, period) from error
+    else:
+        raise _altinn_value_error(raw_value, unit_id, period)
+
+    return float("nan") if math.isnan(numeric_value) else numeric_value
 
 
 def _altinn_value_error(raw_value: object, unit_id: str, period: str) -> ValueError:

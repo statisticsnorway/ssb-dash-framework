@@ -1,3 +1,4 @@
+from typing import Any
 from typing import cast
 from typing import get_type_hints
 
@@ -67,7 +68,7 @@ def test_hb_data_handler_meta_returns_hb_data_result() -> None:
     ],
 )
 def test_validate_hb_dataframe_rejects_invalid_required_column_types(
-    column_name: str, column_value: list[object]
+    column_name: str, column_value: list[Any]
 ) -> None:
     hb_input_dataframe = valid_hb_dataframe()
     hb_input_dataframe[column_name] = column_value
@@ -219,9 +220,9 @@ def test_validate_hb_dataframe_allows_missing_numeric_values() -> None:
 
     validated_dataframe = validate_hb_dataframe(hb_input_dataframe)
 
-    assert pd.isna(validated_dataframe.loc[0, "value"])
+    assert pd.isna(cast(Any, validated_dataframe.loc[0, "value"]))
 
 
 def test_hb_data_handler_meta_requires_get_hb_dataframe_implementation() -> None:
     with pytest.raises(TypeError, match="abstract"):
-        HBDataHandlerMeta()
+        cast(Any, HBDataHandlerMeta)()
