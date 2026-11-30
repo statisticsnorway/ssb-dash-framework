@@ -502,12 +502,20 @@ def test_hb_result_callback_displays_diagnostics_and_candidate_states(
         "Øvre grense — A",
         "Nedre grense — A",
     }.issubset(hb_trace_names)
+    diagnostic_traces = [
+        trace
+        for trace in hb_result_figure.data
+        if trace.name in {"Median ratio — A", "Øvre grense — A", "Nedre grense — A"}
+    ]
+    assert all(trace.mode == "lines" for trace in diagnostic_traces)
+    assert all(trace.mode == "markers" for trace in hb_result_figure.data if trace.name in {"Flagget", "Ikke flagget"})
     assert hb_result_figure.layout.xaxis.title.text == "Verdi i 2024"
     assert hb_result_figure.layout.yaxis.title.text == "Forholdstall (ratio)"
     assert all(
         trace.customdata is not None
         and all(isinstance(point_customdata[0], str) for point_customdata in trace.customdata)
         for trace in hb_result_figure.data
+        if trace.name in {"Flagget", "Ikke flagget"}
     )
     candidate_traces_by_name = {
         trace.name: trace for trace in hb_result_figure.data if trace.name in {"Flagget", "Ikke flagget"}
@@ -521,11 +529,12 @@ def test_hb_result_callback_displays_diagnostics_and_candidate_states(
         "Verdi i 2023: %{customdata[1]}"
         in candidate_traces_by_name["Flagget"].hovertemplate
     )
-    median_trace = next(
-        trace for trace in hb_result_figure.data if trace.name == "Median ratio — A"
+    assert all(
+        trace.hoverinfo == "skip"
+        and trace.hovertemplate is None
+        and trace.customdata is None
+        for trace in diagnostic_traces
     )
-    assert median_trace.customdata[0][1] == 10.0
-    assert "Verdi i 2023: %{customdata[1]}" in median_trace.hovertemplate
     assert hb_result_graph_style == {"display": "block"}
     assert hb_empty_state_style == {"display": "none"}
     assert candidate_state_summary == (
