@@ -1,3 +1,6 @@
+from typing import Any
+from typing import cast
+
 import pandas as pd
 import pytest
 from pandas.api.types import is_numeric_dtype
@@ -67,7 +70,7 @@ def test_normalize_altinn_hb_candidate_records_reports_ambiguous_exact_answers()
     )
 
     assert len(hb_data_result.hb_dataframe) == 1
-    assert pd.isna(hb_data_result.hb_dataframe.loc[0, "value"])
+    assert pd.isna(cast(Any, hb_data_result.hb_dataframe.loc[0, "value"]))
     assert len(hb_data_result.hb_warnings) == 1
     assert hb_data_result.hb_warnings[0].unit_id == "unit-1"
     assert hb_data_result.hb_warnings[0].period == "2024"
@@ -225,6 +228,6 @@ def test_normalize_altinn_hb_candidate_records_rejects_empty_feltsti() -> None:
 def test_normalize_altinn_hb_candidate_records_requires_dataframe() -> None:
     with pytest.raises(TypeError, match="must be a pandas DataFrame"):
         normalize_altinn_hb_candidate_records(
-            [],
+            [],  # type: ignore[arg-type]
             selected_feltsti="/turnover",
         )

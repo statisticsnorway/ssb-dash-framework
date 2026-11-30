@@ -1,4 +1,6 @@
+from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 from unittest.mock import Mock
 
 import ibis
@@ -126,7 +128,7 @@ def test_altinn_hb_data_handler_retrieves_strata_from_selected_submissions(
     )
 
     @contextmanager
-    def use_sqlite_backend():
+    def use_sqlite_backend() -> Iterator[Any]:
         yield sqlite_backend
 
     monkeypatch.setattr(

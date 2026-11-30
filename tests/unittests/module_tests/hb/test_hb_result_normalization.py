@@ -1,3 +1,6 @@
+from typing import Any
+from typing import cast
+
 import pandas as pd
 import pytest
 
@@ -32,11 +35,11 @@ def test_normalize_hb_result_preserves_candidate_states() -> None:
     )
 
     assert hb_result_dataframe["flag_hb"].iloc[:2].tolist() == [1, 0]
-    assert pd.isna(hb_result_dataframe.loc[2, "flag_hb"])
-    assert pd.isna(hb_result_dataframe.loc[2, "ratio"])
-    assert pd.isna(hb_result_dataframe.loc[2, "median_ratio"])
-    assert pd.isna(hb_result_dataframe.loc[2, "lower_limit"])
-    assert pd.isna(hb_result_dataframe.loc[2, "upper_limit"])
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[2, "flag_hb"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[2, "ratio"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[2, "median_ratio"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[2, "lower_limit"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[2, "upper_limit"]))
 
 
 def test_normalize_hb_result_reconciles_units_values_context_and_diagnostics() -> None:
@@ -120,11 +123,11 @@ def test_normalize_hb_result_reconciles_units_values_context_and_diagnostics() -
     assert hb_result_dataframe.loc[2, "flag_hb"] == 0
     assert hb_result_dataframe.loc[0, "method_diagnostic"] == "diagnostic-1"
     assert hb_result_dataframe.loc[2, "method_diagnostic"] == "diagnostic-3"
-    assert pd.isna(hb_result_dataframe.loc[1, "flag_hb"])
-    assert pd.isna(hb_result_dataframe.loc[1, "ratio"])
-    assert pd.isna(hb_result_dataframe.loc[1, "lower_limit"])
-    assert pd.isna(hb_result_dataframe.loc[1, "upper_limit"])
-    assert pd.isna(hb_result_dataframe.loc[1, "method_diagnostic"])
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[1, "flag_hb"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[1, "ratio"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[1, "lower_limit"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[1, "upper_limit"]))
+    assert pd.isna(cast(Any, hb_result_dataframe.loc[1, "method_diagnostic"]))
 
 
 def test_normalize_hb_result_rejects_context_column_collisions() -> None:

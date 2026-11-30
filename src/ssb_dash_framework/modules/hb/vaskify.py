@@ -1,7 +1,7 @@
 """Vaskify execution boundary for the HB module."""
 
 import pandas as pd
-from vaskify import Detect
+from vaskify import Detect as Detect
 
 from ssb_dash_framework.setup.variableselector.time_unit import TimeUnitType
 
@@ -167,7 +167,7 @@ def normalize_hb_result(
     )
     if context_diagnostic_collisions:
         conflicting_column_names = ", ".join(
-            sorted(context_diagnostic_collisions)
+            sorted(str(column_name) for column_name in context_diagnostic_collisions)
         )
         raise ValueError(
             "HB source context collides with Vaskify diagnostic columns: "

@@ -1,6 +1,7 @@
 """HB methodology application module."""
 
 import logging
+from collections.abc import Iterable
 from dataclasses import asdict
 from io import StringIO
 from typing import Any
@@ -311,6 +312,7 @@ class HBMethod(ModuleBase):
         selected_period_value_column = f"value_{hb_comparison_periods[1]}"
         hb_result_figure = go.Figure()
 
+        hb_strata_groups: Iterable[tuple[object, pd.DataFrame]]
         if self.configured_hb_strata_variable is not None:
             hb_strata_groups = normalized_hb_result_dataframe.groupby(
                 "strata",

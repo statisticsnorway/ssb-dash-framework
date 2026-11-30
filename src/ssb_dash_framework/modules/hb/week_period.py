@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from typing import cast
 
 import pendulum
 
@@ -58,7 +59,10 @@ def parse_hb_week_period(
         ) from error
 
     try:
-        return TimeUnit.parse(configured_hb_time_unit, selected_hb_week_period)
+        return cast(
+            SelectedTimeUnit,
+            TimeUnit.parse(configured_hb_time_unit, selected_hb_week_period),
+        )
     except ValueError as error:
         if _UNSUPPORTED_PENDULUM_WEEK_TOKEN not in str(error):
             raise
