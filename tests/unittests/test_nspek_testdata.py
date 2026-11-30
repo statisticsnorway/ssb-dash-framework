@@ -3,6 +3,8 @@
 import tempfile
 from pathlib import Path
 
+from ssb_dash_framework.modules.nspek.nspek_dashboard import construct_sequence
+from ssb_dash_framework.modules.nspek.nspek_dashboard import get_nspek_kpis
 from ssb_dash_framework.modules.nspek.nspek_utils import get_nspek_connection
 from ssb_dash_framework.modules.nspek.nspek_utils import set_nspek_sqlite_connection
 from ssb_dash_framework_testdata.nspek import build_db
@@ -41,12 +43,116 @@ def test_nspek_sqlite_seeding_and_connection() -> None:
             available_tables = set(conn.list_tables())
             assert EXPECTED_TABLES <= available_tables
 
-            # 5. Check we can query some tables
-            reg_count = conn.table("registrering").count().to_pyarrow().as_py()
-            assert reg_count >= 1
+            # 5. Check we can query tables and verify data consistency
+            reg_df = conn.table("registrering").execute()
+            assert len(reg_df) == 100
 
-            foretak_count = conn.table("ssb_foretak").count().to_pyarrow().as_py()
-            assert foretak_count >= 1
+            foretak_df = conn.table("ssb_foretak").execute()
+            assert set(reg_df["orgnr"]).issubset(set(foretak_df["orgnr"]))
+            unused_orgnrs = sorted(
+                set(foretak_df["orgnr"]) - set(reg_df["orgnr"]) - {"979443137"}
+            )
+            assert unused_orgnrs == [
+                "999000033",
+                "999000034",
+                "999000035",
+                "999000036",
+                "999000037",
+            ]
+
+            virk_df = conn.table("tema_virksomhet").execute()
+            assert set(reg_df["sekvensnummer"]) == set(virk_df["sekvensnummer"])
+
+            # Verify v_registrering_versjon counts and version numbers per (orgnr, aar)
+            ver_df = conn.table("v_registrering_versjon").execute()
+            assert len(ver_df) == len(reg_df)
+            expected_counts = reg_df.groupby(["orgnr", "aar"])[
+                "sekvensnummer"
+            ].transform("count")
+            merged_ver = reg_df.merge(ver_df, on=["orgnr", "aar", "sekvensnummer"])
+            assert (
+                merged_ver["antall_versjoner"] == expected_counts.loc[merged_ver.index]
+            ).all()
+
+            # Verify tema_balanse / tema_resultat vs _hist and v_update_counts
+            bal_df = conn.table("tema_balanse").execute()
+            res_df = conn.table("tema_resultat").execute()
+            bal_hist_df = conn.table("tema_balanse_hist").execute()
+            res_hist_df = conn.table("tema_resultat_hist").execute()
+            upd_df = conn.table("v_update_counts").execute()
+
+            bal_latest = (
+                bal_hist_df.sort_values("hist_id")
+                .groupby(["sekvensnummer", "felt"])
+                .last()
+                .reset_index()
+            )
+            bal_cmp = bal_df.merge(
+                bal_latest,
+                on=["sekvensnummer", "felt"],
+                how="outer",
+                suffixes=("_cur", "_hist"),
+            )
+            assert (bal_cmp["belop_cur"] == bal_cmp["belop_hist"]).all()
+
+            res_latest = (
+                res_hist_df.sort_values("hist_id")
+                .groupby(["sekvensnummer", "felt"])
+                .last()
+                .reset_index()
+            )
+            res_cmp = res_df.merge(
+                res_latest,
+                on=["sekvensnummer", "felt"],
+                how="outer",
+                suffixes=("_cur", "_hist"),
+            )
+            assert (res_cmp["belop_cur"] == res_cmp["belop_hist"]).all()
+
+            bal_edits = (
+                bal_hist_df[bal_hist_df["process_type"] == "editering"]
+                .groupby("sekvensnummer")
+                .size()
+            )
+            res_edits = (
+                res_hist_df[res_hist_df["process_type"] == "editering"]
+                .groupby("sekvensnummer")
+                .size()
+            )
+            for _, row in upd_df.iterrows():
+                seq = row["sekvensnummer"]
+                expected_edits = int(bal_edits.get(seq, 0)) + int(res_edits.get(seq, 0))
+                assert int(row["antall_endringer"]) == expected_edits
+
+            # Verify kontroller and kontrollutslag consistency with control engine
+            kontroller_df = conn.table("kontroller").execute()
+            utslag_df = conn.table("kontrollutslag").execute()
+            assert len(kontroller_df) == 28
+            for aar in [2024, 2025]:
+                year_utslag = utslag_df[utslag_df["aar"] == aar]
+                assert set(year_utslag["kontrollid"]) == set(
+                    kontroller_df[kontroller_df["aar"] == aar]["kontrollid"]
+                )
+                # Ensure some sequences in each year have no control issues
+                year_seqs = set(reg_df[reg_df["aar"] == aar]["sekvensnummer"])
+                assert len(year_seqs - set(year_utslag["sekvensnummer"])) > 0
+
+        # 6. Verify constructing the 5 unused units assigns negative sequence numbers (-1 to -5)
+        for idx, orgnr in enumerate(unused_orgnrs, start=1):
+            result = construct_sequence(orgnr=orgnr, aar=2024)
+            assert result["status"] == "success"
+            assert result["sekvensnummer"] == -idx
+
+        kpis_2024 = get_nspek_kpis(2024)
+        assert kpis_2024["antall_konstruerte"] == 5
+        assert kpis_2024["antall_ske"] == 50
+        assert kpis_2024["antall_totalt"] == 55
+
+        with get_nspek_connection() as conn:
+            ver_after_df = conn.table("v_registrering_versjon").execute()
+            assert set(
+                ver_after_df[ver_after_df["orgnr"].isin(unused_orgnrs)]["sekvensnummer"]
+            ) == {-1, -2, -3, -4, -5}
 
     finally:
         db_path.unlink(missing_ok=True)

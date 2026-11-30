@@ -44,6 +44,7 @@ def seed_sqlite(database_path: str | Path, testdata_dir: Path = TESTDATA_DIR) ->
 
     def now() -> str:
         from datetime import datetime
+
         return datetime.now().isoformat(" ")
 
     conn.create_function("current_setting", 1, current_setting)
@@ -51,7 +52,7 @@ def seed_sqlite(database_path: str | Path, testdata_dir: Path = TESTDATA_DIR) ->
 
     try:
         for script in _scripts("schema_sqlite.sql", testdata_dir):
-            conn.executescript(script)
+            conn.executescript(f"BEGIN;\n{script}\nCOMMIT;")
         conn.commit()
     finally:
         conn.close()

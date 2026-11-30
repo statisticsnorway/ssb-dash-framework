@@ -25,9 +25,11 @@ class SQLiteDemoConnectionWrapper:
     """A wrapper around an Ibis SQLite connection that translates PostgreSQL-specific SQL syntax."""
 
     def __init__(self, conn: Any) -> None:
+        """Initialize the wrapper with an underlying Ibis connection."""
         self._conn = conn
 
     def raw_sql(self, query: str, *args: Any, **kwargs: Any) -> Any:
+        """Execute raw SQL after translating PostgreSQL-specific syntax for SQLite."""
         import re
 
         cleaned_query = query.strip()
@@ -87,11 +89,32 @@ class SQLiteDemoConnectionWrapper:
                 FROM ranked
                 WHERE rn = 1
             """
-            return self._conn.raw_sql(new_query, *args, **kwargs)
+            cleaned_query = new_query
 
-        return self._conn.raw_sql(query, *args, **kwargs)
+        # 3. Translate PostgreSQL ILIKE to SQLite LIKE and strip schema prefixes
+        cleaned_query = re.sub(r"\bILIKE\b", "LIKE", cleaned_query, flags=re.IGNORECASE)
+        cleaned_query = re.sub(
+            r"(?<!['\"])\b(?:nspek_core|resultatregnskap|balanseregnskap|virksomhet|omloepsmidler)\.",
+            "",
+            cleaned_query,
+        )
+
+        return self._conn.raw_sql(cleaned_query, *args, **kwargs)
+
+    def table(self, name: str, database: str | None = None, **kwargs: Any) -> Any:
+        """Return an Ibis table reference, mapping Postgres schema aliases to the default SQLite database."""
+        if database in {
+            "nspek_core",
+            "resultatregnskap",
+            "balanseregnskap",
+            "virksomhet",
+            "omloepsmidler",
+        }:
+            database = None
+        return self._conn.table(name, database=database, **kwargs)
 
     def __getattr__(self, name: str) -> Any:
+        """Delegate attribute access to the underlying Ibis connection."""
         return getattr(self._conn, name)
 
 
@@ -122,42 +145,44 @@ def set_nspek_sqlite_connection(database_path: str) -> None:
         except Exception:
             pass
 
-        def date_trunc(unit, value):
+        def date_trunc(unit: str, value: str | None) -> str | None:
             if not value:
                 return None
             try:
                 from datetime import datetime
+
                 dt = datetime.fromisoformat(value.split(".")[0])
                 if unit == "month":
-                    return dt.replace(day=1, hour=0, minute=0, second=0, microsecond=0).isoformat(" ")
+                    return dt.replace(
+                        day=1, hour=0, minute=0, second=0, microsecond=0
+                    ).isoformat(" ")
                 elif unit == "year":
-                    return dt.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0).isoformat(" ")
+                    return dt.replace(
+                        month=1, day=1, hour=0, minute=0, second=0, microsecond=0
+                    ).isoformat(" ")
                 return dt.isoformat(" ")
             except Exception:
                 return value
 
-        def now():
+        def now() -> str:
             from datetime import datetime
+
             return datetime.now().isoformat(" ")
 
-        def nextval(seq_name):
-            import time
-            return int(time.time() * 1000) % 100000000
+        def nextval(seq_name: str) -> int:
+            row = raw_conn.execute(
+                "SELECT MIN(sekvensnummer) FROM registrering WHERE sekvensnummer < 0"
+            ).fetchone()
+            min_val = row[0] if row and row[0] is not None else 0
+            return int(min_val) - 1
 
-        def current_setting(setting_name):
+        def current_setting(setting_name: str) -> str:
             return _SQLITE_GUC.get(setting_name.lower(), "")
 
         raw_conn.create_function("DATE_TRUNC", 2, date_trunc)
         raw_conn.create_function("now", 0, now)
         raw_conn.create_function("nextval", 1, nextval)
         raw_conn.create_function("current_setting", 1, current_setting)
-
-        # Attach the database to itself under expected Postgres schemas/aliases
-        conn.raw_sql(f"ATTACH DATABASE '{database_path}' AS nspek_core")
-        conn.raw_sql(f"ATTACH DATABASE '{database_path}' AS resultatregnskap")
-        conn.raw_sql(f"ATTACH DATABASE '{database_path}' AS balanseregnskap")
-        conn.raw_sql(f"ATTACH DATABASE '{database_path}' AS virksomhet")
-        conn.raw_sql(f"ATTACH DATABASE '{database_path}' AS omloepsmidler")
 
         try:
             yield SQLiteDemoConnectionWrapper(conn)  # type: ignore[yield-type]
@@ -178,7 +203,10 @@ def set_nspek_connection(database_user: str | None = None) -> None:
     """Helper function to configure a pooled connection to a postgres database.
 
     Args:
-        database_url: Connection url for the database. Gets passed to psycopg_pool.ConnectionPool as conninfo argument.
+        database_user: Database user for the connection.
+
+    Raises:
+        TypeError: If the yielded connection object is not an Ibis BaseBackend.
     """
     global _IS_POOLED_NSPEK, _CONNECTION_NSPEK, _CONNECTION_CALLABLE_NSPEK
 

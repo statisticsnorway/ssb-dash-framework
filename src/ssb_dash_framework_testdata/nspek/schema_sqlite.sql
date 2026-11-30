@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS registrering (
 CREATE TABLE IF NOT EXISTS v_registrering_versjon (
     orgnr VARCHAR,
     aar INTEGER,
-    sekvensnummer INTEGER,
+    sekvensnummer INTEGER PRIMARY KEY,
     versjon_nr INTEGER,
     antall_versjoner INTEGER,
     dato_mottatt TIMESTAMP
@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS kontrollutslag (
     kontrollid VARCHAR,
     sekvensnummer INTEGER,
     orgnr VARCHAR,
-    utslag VARCHAR,
+    utslag BOOLEAN,
     verdi VARCHAR,
     aktiv BOOLEAN,
     org_form VARCHAR,
@@ -124,12 +124,15 @@ CREATE TABLE IF NOT EXISTS enhet_opplysninger (
     PRIMARY KEY (sekvensnummer, opplysning)
 );
 
-CREATE TABLE IF NOT EXISTS mv_registrering_vtype (
-    aar INTEGER,
-    virksomhetstype VARCHAR,
-    antall INTEGER,
-    PRIMARY KEY (aar, virksomhetstype)
-);
+CREATE VIEW IF NOT EXISTS mv_registrering_vtype AS
+SELECT
+    r.aar,
+    r.sekvensnummer,
+    COALESCE(tv.char_verdi, 'null') AS virksomhetstype
+FROM registrering r
+LEFT JOIN tema_virksomhet tv
+    ON r.sekvensnummer = tv.sekvensnummer
+    AND tv.felt = 'virksomhetstype';
 
 CREATE TABLE IF NOT EXISTS tema_omloepsmiddel (
     sekvensnummer INTEGER,
@@ -141,6 +144,24 @@ CREATE TABLE IF NOT EXISTS tema_omloepsmiddel (
 );
 
 -- Triggers to log edits and update counts dynamically in SQLite demo
+
+CREATE TRIGGER IF NOT EXISTS reg_insert_trigger AFTER INSERT ON registrering
+BEGIN
+    INSERT OR REPLACE INTO v_registrering_versjon (
+        orgnr, aar, sekvensnummer, versjon_nr, antall_versjoner, dato_mottatt
+    ) VALUES (
+        NEW.orgnr,
+        NEW.aar,
+        NEW.sekvensnummer,
+        COALESCE((SELECT MAX(versjon_nr) FROM v_registrering_versjon WHERE orgnr = NEW.orgnr AND aar = NEW.aar), 0) + 1,
+        (SELECT COUNT(*) FROM registrering WHERE orgnr = NEW.orgnr AND aar = NEW.aar),
+        NEW.dato_mottatt
+    );
+
+    UPDATE v_registrering_versjon
+    SET antall_versjoner = (SELECT COUNT(*) FROM registrering WHERE orgnr = NEW.orgnr AND aar = NEW.aar)
+    WHERE orgnr = NEW.orgnr AND aar = NEW.aar;
+END;
 
 CREATE TRIGGER IF NOT EXISTS tb_insert_trigger AFTER INSERT ON tema_balanse
 WHEN current_setting('nspek_app.process_type') = 'editering'
