@@ -349,20 +349,10 @@ class HBMethod(ModuleBase):
                     go.Scatter(
                         x=diagnostic_values_dataframe[selected_period_value_column],
                         y=diagnostic_values_dataframe[diagnostic_column],
-                        mode="lines+markers",
+                        mode="lines",
                         name=f"{diagnostic_label}{strata_label}",
                         line={"color": diagnostic_color, "dash": "solid"},
-                        marker={"size": 5},
-                        customdata=diagnostic_values_dataframe[
-                            ["unit_id", previous_period_value_column]
-                        ].to_numpy(),
-                        hovertemplate=(
-                            "Enhet: %{customdata[0]}<br>"
-                            f"Verdi i {hb_comparison_periods[1]}: %{{x}}<br>"
-                            f"Verdi i {hb_comparison_periods[0]}: "
-                            "%{customdata[1]}<br>"
-                            f"{diagnostic_label}: %{{y}}<extra>{strata_label}</extra>"
-                        ),
+                        hoverinfo="skip",
                     )
                 )
 
