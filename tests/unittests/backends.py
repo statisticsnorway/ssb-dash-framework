@@ -16,6 +16,7 @@ from pathlib import Path
 
 from ssb_dash_framework.utils.config_tools import connection
 from ssb_dash_framework_testdata.altinn import build_db
+from ssb_dash_framework_testdata.altinn import seed_altinn
 
 POSTGRES_URL_ENV = "TEST_POSTGRES_URL"
 
@@ -40,6 +41,7 @@ def _sqlite(tmp_dir: Path) -> Iterator[None]:
     # An on-disk file is required: set_sqlite_connection() opens a new ibis
     # connection per get_connection() call, so ":memory:" would be empty each time.
     db_path = tmp_dir / "altinn.sqlite"
+    seed_altinn.generate(extra_units=0, out_dir=tmp_dir)
     build_db.seed_sqlite(db_path)
     connection.set_sqlite_connection(str(db_path))
     try:
@@ -72,6 +74,7 @@ def _postgres(tmp_dir: Path) -> Iterator[None]:
 def _parquedit(tmp_dir: Path) -> Iterator[None]:
 
     connection.set_parquedit_connection(tmp_dir)
+    seed_altinn.generate(extra_units=0, out_dir=tmp_dir)
     build_db.seed_parquedit(tmp_dir)
     try:
         yield
