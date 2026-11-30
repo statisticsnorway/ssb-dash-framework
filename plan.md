@@ -18,12 +18,18 @@ Ensure that any deviations from the architecture are documented and approved thr
 - Do not combine groups of multiple tasks into one row; each task should have its own clearly defined row in the implementation plan.
 
 # Current tasks:
-## 25. Brukerundersøkelse og bugs under brukertesting 25.11.2026
+## 25. Brukerundersøkelser og bugs under brukertesting 30.11.2026
 | Task | Description/commit | 1. AI- solution/suggestion /or follow up | 2. User apporval or follow up | 3. Ai- follow up - if not approved - or new questions arrise | 4. User apporval or follow up |
 |---|---|---|---|---|---|
+| Positive feedback on HB guidance | The explanation text and overview of flagged results were liked. |  |  |  |  |
+| Clarify how to switch periods | A user did not understand how to change the selected period. | Review the period selector's affordance and make the way to change periods clear. | out of scope. this is related to an existing issue. |  |  |
+| Simplify HB chart reference lines | Remove the data points from the median, upper-limit, and lower-limit lines so the chart is visually cleaner; retain the observation points. | Render these statistics as lines without point markers, without changing candidate points, diagnostic values, or their hover details. |  |  |  |
+| Visually distinguish completed units in the HB chart | Make units marked **Ferdig** visually distinct, for example by fading them or using another color, to reduce accidental repeat work while keeping their points visible as accepted/contextual results. Not required for the initial PR. | Prefer styling the existing points over removing them. First determine how completion status is represented and refreshed; do not introduce automatic HB reruns as a side effect. |  |  |  |
+| Indicate when HB results may be stale | Evaluate showing when HB was last run or indicating that saved data changes are not reflected until the user reruns **Kjør HB-metoden**. Automatic refresh may be expensive for large selections, and reliably detecting edits may require a shared update mechanism. | Keep manual execution as the behavior. Compare a last-run timestamp with a stale-results indicator, and assess a reusable update signal/class with the Data Editor owners before choosing an approach. | Investigate this approach: Logging time of kjør hb metoden and edits. If edits > last-run time, mark results as stale. Implement a visual indicator for stale results in the UI. |  |  |
+| Configure HB parameters per variable | Allow HB parameters to vary by selected variable. For example, `new_grass_area` could use `p_a = 0.4`. | Define which Vaskify/HB parameters are configurable, their validation and defaults, and how the selected variable maps to its configuration before implementation. | Add this to the actionplan |  |  |
+| Discuss persistence for shared HB configuration | Consider saving parameter configuration for the whole team in a version-controlled file under the consuming repository's proposed `config/ssb-dash-framework/` directory. This is a future design discussion, not an approved storage contract. | Compare the proposed repository-local configuration with existing framework configuration patterns; decide ownership, schema, loading, validation, and behavior when a variable has no explicit entry before implementation. | This is out of scope for the current implementation, and probably requires changes out of hb module scope entirely. |  |  |
 
 
-# Next
 ## 24. Remove temporary design documents
 | Task | Description/commit | 1. AI- solution/suggestion /or follow up | 2. User apporval or follow up | 3. Ai- follow up - if not approved - or new questions arrise | 4. User apporval or follow up |
 |---|---|---|---|---|---|
