@@ -66,9 +66,9 @@ app.layout = main_layout(
     tab_list=tab_list,
     default_values={
         "periode": "2026",
-        "ident": "ATF2134661",
+        "ident": "ATF2134660",
         "altinnskjema": "RA-0745",
-        "refnr": "b250f49e78cb",
+        "refnr": "223099e0de86",
     },
 )
 if __name__ == "__main__":
