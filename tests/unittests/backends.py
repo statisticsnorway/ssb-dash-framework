@@ -6,6 +6,7 @@ Altinn testdata. To add a variation, add one ``BackendSpec`` to ``BACKENDS``.
 """
 
 import os
+import shutil
 from collections.abc import Callable
 from collections.abc import Iterator
 from contextlib import AbstractContextManager
@@ -36,13 +37,26 @@ def _reset_connection_state() -> None:
     connection._CONNECTION_CALLABLE = None
 
 
+def _generate_testdata(tmp_dir: Path) -> Path:
+    """Generates the Altinn testdata into a temporary folder usable by build_db.
+
+    build_db expects the schema files and a `data` subfolder in the same folder,
+    so the schema files are copied next to the generated .sql files.
+    """
+    testdata_dir = tmp_dir / "testdata"
+    testdata_dir.mkdir()
+    for schema_file in build_db.TESTDATA_DIR.glob("schema_*.sql"):
+        shutil.copy(schema_file, testdata_dir)
+    seed_altinn.generate(extra_units=0, out_dir=testdata_dir / "data")
+    return testdata_dir
+
+
 @contextmanager
 def _sqlite(tmp_dir: Path) -> Iterator[None]:
     # An on-disk file is required: set_sqlite_connection() opens a new ibis
     # connection per get_connection() call, so ":memory:" would be empty each time.
     db_path = tmp_dir / "altinn.sqlite"
-    seed_altinn.generate(extra_units=0, out_dir=tmp_dir)
-    build_db.seed_sqlite(db_path)
+    build_db.seed_sqlite(db_path, _generate_testdata(tmp_dir))
     connection.set_sqlite_connection(str(db_path))
     try:
         yield
@@ -59,7 +73,7 @@ def _postgres_skip_reason() -> str | None:
 @contextmanager
 def _postgres(tmp_dir: Path) -> Iterator[None]:
     database_url = os.environ[POSTGRES_URL_ENV]
-    build_db.seed_postgres(database_url)
+    build_db.seed_postgres(database_url, _generate_testdata(tmp_dir))
     connection.set_postgres_connection(database_url)
     try:
         yield
@@ -74,8 +88,7 @@ def _postgres(tmp_dir: Path) -> Iterator[None]:
 def _parquedit(tmp_dir: Path) -> Iterator[None]:
 
     connection.set_parquedit_connection(tmp_dir)
-    seed_altinn.generate(extra_units=0, out_dir=tmp_dir)
-    build_db.seed_parquedit(tmp_dir)
+    build_db.seed_parquedit(tmp_dir, _generate_testdata(tmp_dir))
     try:
         yield
     finally:
