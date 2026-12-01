@@ -1,11 +1,13 @@
 import logging
+from typing import Any
 
 from dash import html
 
 from ...utils import ModuleBase
-
+from ...utils.base_classes import AsType
 
 logger = logging.getLogger(__name__)
+
 
 class Canvas(ModuleBase):
     """The Canvas module is a base class that simplifies adding your own unique view to the framework.
@@ -20,7 +22,13 @@ class Canvas(ModuleBase):
     you should consider creating a custom module instead.
     """
 
-    def __init__(self, label: str, content: html.Div) -> None:
+    def __init__(
+        self,
+        label: str,
+        content: html.Div,
+        as_type: AsType | None = None,
+        **kwargs: Any,
+    ) -> None:
         """Initializes the Canvas module.
 
         Args:
@@ -32,6 +40,7 @@ class Canvas(ModuleBase):
         self.label = label
         self.content = content
 
+        super().__init__(as_type=as_type, **kwargs)
 
     def layout(self) -> html.Div:
         """Creates the layout for the canvas module."""
