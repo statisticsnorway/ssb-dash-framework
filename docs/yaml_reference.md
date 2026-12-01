@@ -140,6 +140,8 @@ The Canvas module is a base class that simplifies adding your own unique view to
 | `label` | `str` | required | The label for the canvas, used in the UI. |
 | `content` | `Div` | required | A Dash layout that will be displayed in the canvas. Can contain other building block modules. |
 
+Additional keyword arguments are accepted.
+
 ```yaml
 - type: Canvas
   label: <label>
