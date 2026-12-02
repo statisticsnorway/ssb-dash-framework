@@ -400,6 +400,41 @@ PETROLEUM_POSTS = {
 }
 
 
+IFRS_RESULTAT_POSTS = {
+    "8901.1",
+    "8901.2",
+    "8901.3",
+    "8901.4",
+    "8901.5",
+    "8902.1",
+    "8902.2",
+    "8902.3",
+    "8902.4",
+    "8909.1",
+    "8909.2",
+    "sumResultatkomponentForIFRSForetak",
+}
+
+
+def apply_ifrs_filter(
+    df: pd.DataFrame, toggle_ifrs: list[str] | None
+) -> pd.DataFrame:
+    """Filters IFRS-related resultatkomponent rows (IFRS_RESULTAT_POSTS, section header, and UI sum) based on user toggle in UI checkbox.
+
+    Example use: apply_ifrs_filter(df, ["show_ifrs"])
+    """
+    if "show_ifrs" in (toggle_ifrs or []):
+        return df
+
+    hide_posts = IFRS_RESULTAT_POSTS | {"UI_SUM_8900_8999"}
+    is_ifrs_post = df["post"].astype(str).isin(hide_posts)
+    is_ifrs_header = (
+        df["beskrivelse"].astype(str).eq("Resultatkomponent for IFRS foretak")
+    )
+
+    return df[~(is_ifrs_post | is_ifrs_header)].copy()
+
+
 def apply_petroleum_filter(
     df: pd.DataFrame, orgnr: str, toggle_petroleum: list[str]
 ) -> pd.DataFrame:
@@ -1023,6 +1058,7 @@ def build_regnskap_dataframe(
     sekvensnummer: int,
     sekvens_compare: int | None,
     toggle_petroleum: list[str],
+    toggle_ifrs: list[str] | None = None,
 ) -> pd.DataFrame:
     """Henter og bygger dataframe for balanseregnskap eller resultatregnskap."""
     post_descriptions = post_description_data(regnskapstype)
@@ -1125,6 +1161,12 @@ def build_regnskap_dataframe(
         orgnr_foretak,
         toggle_petroleum,
     )
+
+    if regnskapstype == "resultatregnskap":
+        df = apply_ifrs_filter(
+            df,
+            toggle_ifrs,
+        )
 
     # --------------------------------------------------
     # Feltkommentarer
@@ -1480,6 +1522,33 @@ def has_data(conn, orgnr: str, aar: str) -> bool:
     t = conn.table(config["table"], database=config["database"])
 
     df = t.filter((_.orgnr == orgnr) & (_.aar == int(aar))).limit(1).execute()
+
+    return not df.empty
+
+
+def has_ifrs_values(
+    conn,
+    sekvensnummer: int,
+    sekvens_compare: int | None = None,
+) -> bool:
+    """Checks if any of the IFRS_RESULTAT_POSTS have a value for the given sekvensnummer."""
+    config = TYPE_REGNSKAP_TABLE["resultatregnskap"]
+    t = conn.table(config["table"], database=config["database"])
+
+    sekvens_list = [int(sekvensnummer)]
+    if sekvens_compare is not None:
+        sekvens_list.append(int(sekvens_compare))
+
+    df = (
+        t.filter(
+            _.sekvensnummer.isin(sekvens_list)
+            & _.felt.cast("string").isin(IFRS_RESULTAT_POSTS)
+            & _.belop.notnull()
+        )
+        .select(_.felt)
+        .limit(1)
+        .execute()
+    )
 
     return not df.empty
 
@@ -2645,6 +2714,15 @@ class Naeringsspesifikasjon(ModuleBase):
                                             ),
                                             width="auto",
                                         ),
+                                        dbc.Col(
+                                            self.create_checkbox(
+                                                component_id="toggle-show-ifrs-fields-resultat",
+                                                label="Vis resultatkomponent IFRS",
+                                                value="show_ifrs",
+                                                checked=False,
+                                            ),
+                                            width="auto",
+                                        ),
                                     ],
                                     className="g-2 mb-2",
                                 ),
@@ -3132,6 +3210,7 @@ class Naeringsspesifikasjon(ModuleBase):
             Input("nspek-versjon-dropdown", "value"),
             Input("nspek-versjon-dropdown-compare", "value"),
             Input("toggle-show-petroleum-fields-resultat", "value"),
+            Input("toggle-show-ifrs-fields-resultat", "value"),
         )
         def show_resultatregnskap(
             n_clicks,
@@ -3142,6 +3221,7 @@ class Naeringsspesifikasjon(ModuleBase):
             sekvensnummer: int,
             sekvens_compare: int | None,
             toggle_petroleum: list[str],
+            toggle_ifrs: list[str],
         ):
 
             if not aar or not orgnr_foretak:
@@ -3159,6 +3239,7 @@ class Naeringsspesifikasjon(ModuleBase):
                 sekvensnummer=sekvensnummer,
                 sekvens_compare=sekvens_compare,
                 toggle_petroleum=toggle_petroleum,
+                toggle_ifrs=toggle_ifrs,
             )
 
             row_data = df.to_dict("records")
@@ -4085,6 +4166,31 @@ class Naeringsspesifikasjon(ModuleBase):
                 return ["show_petroleum"], ["show_petroleum"]
 
             return [], []
+
+        @callback(
+            Output("toggle-show-ifrs-fields-resultat", "value"),
+            Input("var-aar", "value"),
+            Input("var-ident", "value"),
+            Input("nspek-versjon-dropdown", "value"),
+            Input("nspek-versjon-dropdown-compare", "value"),
+        )
+        def set_default_ifrs_toggle(
+            aar: str,
+            orgnr_foretak: str,
+            sekvensnummer: int,
+            sekvens_compare: int | None,
+        ):
+            if not aar or not orgnr_foretak or not sekvensnummer:
+                return []
+
+            with get_nspek_connection() as conn:
+                if not has_data(conn, orgnr_foretak, aar):
+                    return []
+
+                if has_ifrs_values(conn, sekvensnummer, sekvens_compare):
+                    return ["show_ifrs"]
+
+            return []
 
         @callback(
             Output("modal-generell-kommentar-historikk", "is_open"),
