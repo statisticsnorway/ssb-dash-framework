@@ -59,6 +59,30 @@ def test_hb_data_handler_meta_returns_hb_data_result() -> None:
     assert return_type is HBDataResult
 
 
+def test_validated_hb_data_result_checks_output_of_overridden_handler() -> None:
+    class HandlerWithInvalidOverride(HBDataHandlerMeta):
+        def get_hb_dataframe(
+            self,
+            *,
+            selected_hb_variable: str,
+            hb_comparison_periods: tuple[str, str],
+            configured_hb_strata_variable: str | None = None,
+        ) -> HBDataResult:
+            invalid_dataframe = valid_hb_dataframe()
+            invalid_dataframe["value"] = ["12.5", "10.0"]
+            return HBDataResult(hb_dataframe=invalid_dataframe)
+
+    handler = HandlerWithInvalidOverride()
+
+    with pytest.raises(TypeError, match="numeric dtype"):
+        handler.get_validated_hb_data_result(
+            selected_hb_variable="turnover",
+            hb_comparison_periods=("2023", "2024"),
+            configured_hb_strata_variable=None,
+            configured_hb_frequency=TimeUnitType.YEAR,
+        )
+
+
 @pytest.mark.parametrize(
     ("column_name", "column_value"),
     [

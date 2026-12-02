@@ -84,6 +84,10 @@ them into ``HBMethod`` as shown above.
 The source is replaceable: an alternative handler can implement
 ``HBDataHandlerMeta`` and return an ``HBDataResult``. This keeps ``HBMethod``
 independent of Altinn and permits prepared DataFrames or other data sources.
+``HBMethod`` calls the inherited ``get_validated_hb_data_result`` wrapper,
+which validates the returned DataFrame against the shared HB contract and
+configured period frequency even when a custom handler overrides
+``get_hb_dataframe``.
 
 Common HB DataFrame contract
 ----------------------------
