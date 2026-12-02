@@ -161,6 +161,9 @@ def test_hb_manual_run_gate_uses_supported_button_click_property(
 
     clientside_callback.assert_called_once()
     assert clientside_callback.call_args.args[3].component_property == "n_clicks"
+    assert clientside_callback.call_args.args[4] == Input(
+        "var-statistikkvariabel", "value"
+    )
     assert hb_method.module_layout.children[0].storage_type == "memory"
 
 

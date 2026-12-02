@@ -450,14 +450,10 @@ class HBMethod(ModuleBase):
 
     def module_callbacks(self) -> None:
         """Register callbacks for running HB and displaying the stored result."""
-        selected_hb_variable_state = VariableSelector.get_state(
+        selected_hb_variable_input = VariableSelector.get_input(
             self.hb_variable_selector
         )[0]
         selector_period_state = VariableSelector.get_timevar(State)
-        selected_hb_variable_input = Input(
-            selected_hb_variable_state.component_id,
-            selected_hb_variable_state.component_property,
-        )
         selector_period_input = Input(
             selector_period_state.component_id,
             selector_period_state.component_property,
