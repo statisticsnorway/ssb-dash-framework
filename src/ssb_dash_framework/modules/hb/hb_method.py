@@ -425,10 +425,11 @@ class HBMethod(ModuleBase):
             selected_hb_period=selector_period_value,
             configured_hb_time_unit=self.configured_hb_time_unit,
         )
-        hb_data_result = self.hb_data_handler.get_hb_dataframe(
+        hb_data_result = self.hb_data_handler.get_validated_hb_data_result(
             selected_hb_variable=selected_hb_variable,
             hb_comparison_periods=hb_comparison_periods,
             configured_hb_strata_variable=self.configured_hb_strata_variable,
+            configured_hb_frequency=self.configured_hb_time_unit.frequency,
         )
         hb_vaskify_result_dataframe = run_hb_vaskify(
             hb_data_result.hb_dataframe,
