@@ -32,41 +32,43 @@ from .vaskify import run_hb_vaskify
 
 logger = logging.getLogger(__name__)
 
+# Start runs only on new manual clicks with valid selections.
+# Request IDs let the result callback discard stale responses.
 HB_RUN_GATE_CLIENTSIDE_FUNCTION = """
-function(buttonClicks, selectedVariable, selectedPeriod, gateState) {
+function(runButtonClickCount, selectedHbVariable, selectedPeriodValue, runGateState) {
     const noUpdate = window.dash_clientside.no_update;
-    const currentState = gateState || {};
-    const lastClickCount = Number(currentState.last_click_count || 0);
-    const clickCount = Number(buttonClicks || 0);
-    const isManualRun = clickCount > lastClickCount;
-    if (!isManualRun) {
+    const currentGateState = runGateState || {};
+    const lastClickCount = Number(currentGateState.last_click_count || 0);
+    const currentClickCount = Number(runButtonClickCount || 0);
+    const isNewManualRun = currentClickCount > lastClickCount;
+    if (!isNewManualRun) {
         return [noUpdate, noUpdate];
     }
 
-    const selectionsAvailable =
-        typeof selectedVariable === "string" &&
-        selectedVariable.trim() !== "" &&
-        typeof selectedPeriod === "string" &&
-        selectedPeriod.trim() !== "";
+    const hasValidSelections =
+        typeof selectedHbVariable === "string" &&
+        selectedHbVariable.trim() !== "" &&
+        typeof selectedPeriodValue === "string" &&
+        selectedPeriodValue.trim() !== "";
     const nextClickState = {
-        ...currentState,
-        last_click_count: clickCount
+        ...currentGateState,
+        last_click_count: currentClickCount
     };
-    if (!selectionsAvailable) {
+    if (!hasValidSelections) {
         return [nextClickState, noUpdate];
     }
 
-    const requestId = Number(currentState.request_id || 0) + 1;
+    const requestId = Number(currentGateState.request_id || 0) + 1;
     const nextState = {
         request_id: requestId,
-        last_click_count: clickCount
+        last_click_count: currentClickCount
     };
     return [
         nextState,
         {
             hb_run_request_id: requestId,
-            selected_hb_variable: selectedVariable,
-            selector_period_value: selectedPeriod
+            selected_hb_variable: selectedHbVariable,
+            selector_period_value: selectedPeriodValue
         }
     ];
 }
