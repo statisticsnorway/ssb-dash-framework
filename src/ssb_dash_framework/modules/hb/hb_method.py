@@ -273,11 +273,6 @@ class HBMethod(ModuleBase):
                     ],
                     id=f"{self.module_id}-hb_controls",
                 ),
-                dbc.Alert(
-                    id=f"{self.module_id}-hb_error_message",
-                    color="danger",
-                    is_open=False,
-                ),
                 html.Div(
                     "Kjør HB-metoden for å vise resultater.",
                     id=f"{self.module_id}-hb_empty_state",
@@ -453,11 +448,7 @@ class HBMethod(ModuleBase):
         selected_hb_variable_input = VariableSelector.get_input(
             self.hb_variable_selector
         )[0]
-        selector_period_state = VariableSelector.get_timevar(State)
-        selector_period_input = Input(
-            selector_period_state.component_id,
-            selector_period_state.component_property,
-        )
+        selector_period_input = VariableSelector.get_timevar(Input)
 
         clientside_callback(
             HB_RUN_GATE_CLIENTSIDE_FUNCTION,

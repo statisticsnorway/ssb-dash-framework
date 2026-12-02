@@ -164,6 +164,7 @@ def test_hb_manual_run_gate_uses_supported_button_click_property(
     assert clientside_callback.call_args.args[4] == Input(
         "var-statistikkvariabel", "value"
     )
+    assert clientside_callback.call_args.args[5] == Input("var-periode", "value")
     assert hb_method.module_layout.children[0].storage_type == "memory"
 
 
@@ -196,7 +197,6 @@ def test_hb_method_instances_have_unique_module_scoped_component_ids(
             f"{hb_method.module_id}-hb_run_button",
             f"{hb_method.module_id}-hb_info_icon",
             f"{hb_method.module_id}-hb_result_loading",
-            f"{hb_method.module_id}-hb_error_message",
             f"{hb_method.module_id}-hb_empty_state",
             f"{hb_method.module_id}-hb_result_store",
             f"{hb_method.module_id}-hb_run_gate_state",
