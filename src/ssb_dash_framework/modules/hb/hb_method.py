@@ -141,7 +141,7 @@ class HBMethod(ModuleBase):
                 "hb_variable_selector must differ from the configured period selector."
             )
         selector_period_state = VariableSelector.get_timevar(State)
-        VariableSelector.get_state(hb_variable_selector)
+        self._require_hb_variable_selector(hb_variable_selector)
         configured_period_state = VariableSelector.get_state(
             configured_hb_time_unit.name
         )[0]
@@ -159,6 +159,11 @@ class HBMethod(ModuleBase):
         self.configured_hb_strata_variable = configured_hb_strata_variable
 
         super().__init__(as_type=as_type)
+
+    @staticmethod
+    def _require_hb_variable_selector(hb_variable_selector: str) -> None:
+        """Fail during initialization if the required selector is not configured."""
+        VariableSelector.get_state(hb_variable_selector)
 
     def layout(self) -> html.Div:
         """Create the HB controls and placeholders for a run's state and result."""
