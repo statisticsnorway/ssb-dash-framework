@@ -164,9 +164,17 @@ def normalize_hb_result(
 
     if normalized_context_columns:
         normalized_hb_result = normalized_hb_result.join(
-            pd.DataFrame(normalized_context_columns, index=hb_unit_ids)
+            pd.DataFrame(normalized_context_columns, index=hb_unit_ids),
+            how="left",
+            on=None,
+            validate="one_to_one",
         )
-    normalized_hb_result = normalized_hb_result.join(hb_comparison_values)
+    normalized_hb_result = normalized_hb_result.join(
+        hb_comparison_values,
+        how="left",
+        on=None,
+        validate="one_to_one",
+    )
 
     comparison_value_columns = {
         f"value_{hb_period}" for hb_period in hb_comparison_periods
