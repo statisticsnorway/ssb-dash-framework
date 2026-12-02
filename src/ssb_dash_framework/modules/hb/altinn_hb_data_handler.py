@@ -17,7 +17,14 @@ class AltinnHBDataHandler(HBDataHandlerMeta):
         configured_hb_form: str,
         hb_variable_to_feltsti: Mapping[str, str],
     ) -> None:
-        """Configure the Altinn form and exact path for each HB variable."""
+        """Configure the Altinn form and field paths for selected HB values.
+
+        ``hb_variable_to_feltsti`` maps each value supplied for the HB variable
+        selector (and passed to ``get_hb_dataframe`` as
+        ``selected_hb_variable``) to its exact Altinn ``feltsti``. The keys are
+        selected values, not the selector title or component ID. Include every
+        selectable HB variable and any configured strata-variable value.
+        """
         self._candidate_retriever = AltinnHBCandidateRetriever(
             configured_hb_form=configured_hb_form,
             hb_variable_to_feltsti=hb_variable_to_feltsti,
