@@ -714,15 +714,20 @@ class HBMethod(ModuleBase):
                     **hb_run_result,
                     "hb_run_request_id": hb_run_request_id,
                 }
-            except Exception as error:
-                logger.error(
+            except Exception:
+                log_message = (
                     "HB run failed (module_id=%s, selected_hb_variable=%r, "
-                    "selector_period_value=%r, exception_type=%s).",
+                    "selector_period_value=%r)."
+                )
+                log_arguments = (
                     self.module_id,
                     selected_hb_variable,
                     selector_period_value,
-                    type(error).__name__,
                 )
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.exception(log_message, *log_arguments)
+                else:
+                    logger.error(log_message, *log_arguments)
                 return {
                     "hb_run_request_id": hb_run_request_id,
                     "hb_run_error": True,
