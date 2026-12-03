@@ -489,10 +489,14 @@ def get_nspek_kpi_modal_data(
 
 def get_bof_database_path() -> Path:
     """Find the available BOF database."""
+    import os
+
     database_paths = [
         Path("/buckets/shared/vof/oracle-hns/ssb_foretak.db"),
         Path("/buckets/delt-oracle-hns/ssb_foretak.db"),
     ]
+    if "SSB_FORETAK_DB_PATH" in os.environ:
+        database_paths.insert(0, Path(os.environ["SSB_FORETAK_DB_PATH"]))
 
     for database_path in database_paths:
         if database_path.exists():
@@ -710,11 +714,11 @@ class NspekDashboard(ModuleBase):
     """The Naeringsspesifikasjon module lets you view the nspek/naeringsspesifikasjon for a specified foretak (var-ident)."""
 
     _id_number: ClassVar[int] = 0
-    _required_variables: ClassVar[list[str]] = (
-        [  # Used for validating that the variable selector has the required variables set. These are hard-coded in the module_callbacks.
-            "foretak",
-        ]
-    )
+    _required_variables: ClassVar[
+        list[str]
+    ] = [  # Used for validating that the variable selector has the required variables set. These are hard-coded in the module_callbacks.
+        "foretak",
+    ]
 
     def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
         """Explanation of module."""
@@ -1364,6 +1368,8 @@ class NspekDashboard(ModuleBase):
     def create_distribution_figure(self, df: pd.DataFrame):
         figure_df = df.copy()
 
+        figure_df["virksomhetstype"] = figure_df["virksomhetstype"].fillna("null")
+
         figure_df["virksomhetstype_label"] = (
             figure_df["virksomhetstype"]
             .map(VIRKSOMHETSTYPE_LABELS)
@@ -1526,6 +1532,7 @@ class NspekDashboard(ModuleBase):
 
         table_df["virksomhetstype"] = (
             table_df["virksomhetstype"]
+            .fillna("null")
             .map(VIRKSOMHETSTYPE_LABELS)
             .fillna(table_df["virksomhetstype"])
         )
@@ -1946,8 +1953,7 @@ class NspekDashboard(ModuleBase):
                     self.create_dialog(
                         variant="warning",
                         message=(
-                            "Velg en årgang før du konstruerer "
-                            "næringsspesifikasjoner."
+                            "Velg en årgang før du konstruerer næringsspesifikasjoner."
                         ),
                         title="Advarsel",
                     ),
@@ -1980,7 +1986,6 @@ class NspekDashboard(ModuleBase):
             # ================================================================
 
             for orgnr in orgnr_list:
-
                 time.sleep(1)
 
                 # ------------------------------------------------------------
