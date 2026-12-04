@@ -9,7 +9,9 @@ from ssb_dash_framework.modules.data_editor import FetcherMeta
 from ssb_dash_framework.modules.data_editor.default_getter.form_tools_parquedit_handler import (
     AltinnFormParqueditHandler,
 )
-from ssb_dash_framework.modules.data_editor.modules.inforow.info_row_model import InfoRowField
+from ssb_dash_framework.modules.data_editor.modules.inforow.info_row_model import (
+    InfoRowField,
+)
 from ssb_dash_framework.modules.data_editor.modules.microlayout.microlayout_components.editable_field_model import (
     EditableField,
 )
@@ -23,13 +25,14 @@ def test_standard_data_handler_inheritance():
     assert isinstance(handler, FetcherMeta)
 
 
+# Based on seeding testdata using default seed and no extra units.
 PERIOD = "2024"
 IDENT = "ATF2134660"
-REFNR = "f7d1ca75eddd"
+REFNR = "fd55cffc015b"
 VARIABLE = "prefillAreal"
 FELTSTI = "/prefillAreal"
 SKJEMA = "RA-0745"
-VERDI = "61"
+VERDI = "78"
 COMMENT = "kommentar"
 
 CONTACT_PERSON = "DOLLY DUCK"
@@ -70,8 +73,8 @@ def test_standard_data_handler_getters(subtests: pytest.Subtests):
     with subtests.test(property="get_form_status"):
         form_status = handler.get_form_status(refnr=REFNR)
         assert form_status is not None
-        assert form_status.aktiv == True
-        assert form_status.status == "Under arbeid"
+        assert form_status.aktiv
+        assert form_status.status == "Ferdig"
 
     with subtests.test(property="get_refnrs_by_period_ident"):
         refnumbers = handler.get_refnrs_by_period_ident(
@@ -123,19 +126,19 @@ def test_standard_data_handler_getters(subtests: pytest.Subtests):
         expected_result = [
             {
                 "feltsti_parent": "/NyEngSpredUtsGroup/0",
-                "NyEngSpredUtsGjodsMengde": "31",
+                "NyEngSpredUtsGjodsMengde": "58",
                 "NyEngSpredUtsID": "00",
                 "NyEngSpredUtsNavn": "Bredspreder for bløtgjødsel med tankvogn",
             },
             {
                 "feltsti_parent": "/NyEngSpredUtsGroup/11",
-                "NyEngSpredUtsGjodsMengde": "132",
+                "NyEngSpredUtsGjodsMengde": "168",
                 "NyEngSpredUtsID": "TOTAL_ROW",
                 "NyEngSpredUtsNavn": "Husdyrgjødsel spredd totalt",
             },
             {
                 "feltsti_parent": "/NyEngSpredUtsGroup/9",
-                "NyEngSpredUtsGjodsMengde": "101",
+                "NyEngSpredUtsGjodsMengde": "110",
                 "NyEngSpredUtsID": "09",
                 "NyEngSpredUtsNavn": "Gjødselvogn med spredevalser for fastgjødsel",
             },
@@ -169,7 +172,7 @@ def test_standard_data_handler_updates_postgres(subtests: pytest.Subtests):
     with subtests.test(property="update_field_value"):
         new_value = "Updated"
 
-        handler.update_field_value(
+        handler.update_field_value(test_standard_data_handler_getters
             refnr=REFNR,
             ident=IDENT,
             period=PERIOD,
