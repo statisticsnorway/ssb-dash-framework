@@ -9,11 +9,15 @@ from ssb_dash_framework import set_sqlite_connection
 from ssb_dash_framework.experimental import AltinnMacroModuleDataHandler
 from ssb_dash_framework.experimental import MacroModule
 from ssb_dash_framework_testdata.altinn import build_db
+from ssb_dash_framework_testdata.altinn import seed_altinn
 
 # This demo runs on the bundled Altinn testdata (form RA-0745, yearly 2024-2026).
 # set_sqlite_connection() opens a new connection per query, so the testdata has to
 # live in a file. It is rebuilt on every run because the .sql files are plain INSERTs.
-db_path = Path(tempfile.gettempdir()) / "ssb_dash_framework_macro_demo.sqlite"
+seed_altinn.generate(
+    extra_units=200
+)  # writes the .sql files to altinn/data (fixed seed, so identical every run)
+db_path = Path(tempfile.gettempdir()) / "ssb_dash_framework_altinn_demo.sqlite"
 db_path.unlink(missing_ok=True)
 build_db.seed_sqlite(db_path)
 set_sqlite_connection(str(db_path))
@@ -23,7 +27,7 @@ set_sqlite_connection(str(db_path))
 VariableSelectorConfig(
     ident="ident",
     time_units={"name": "periode", "frequency": "year"},
-    grouping_variables=["naring"],
+    grouping_variables=["fylke", "kommune", "naering"],
 )
 
 port = 8071
@@ -33,7 +37,6 @@ service_prefix = (
 domain = os.getenv("JUPYTERHUB_HTTP_REFERER", None)
 app = app_setup(port, service_prefix, "lumen", logging_level="info", log_to_file=False)
 
-naring = {"01.11": "Dyrking av korn", "01.41": "Melkeproduksjon"}
 skip_totals = {"NyEngSpredUtsID": ["TOTAL_ROW"]}
 
 # One observation per unit.
@@ -43,8 +46,7 @@ per_unit = AltinnMacroModuleDataHandler(
         "NyEngArbAreal": "Areal ny eng",
         "NyEngSpredUtsGjodsMengde": "Gjødselmengde",
     },
-    grouping_variables=["naring", "kommune"],
-    codelists={"naring": naring},
+    grouping_variables=["fylke", "kommune", "naering"],
     exclude_instances=skip_totals,
 )
 
@@ -52,8 +54,7 @@ per_unit = AltinnMacroModuleDataHandler(
 per_spreader = AltinnMacroModuleDataHandler(
     skjema="RA-0745",
     value_variables={"NyEngSpredUtsGjodsMengde": "Gjødselmengde"},
-    grouping_variables=["NyEngSpredUtsID", "naring"],
-    codelists={"naring": naring},
+    grouping_variables=["fylke", "kommune", "naering", "NyEngSpredUtsID"],
     repeating_group="/NyEngSpredUtsGroup",
     exclude_instances=skip_totals,
 )
