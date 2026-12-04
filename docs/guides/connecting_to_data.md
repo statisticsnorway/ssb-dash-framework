@@ -267,5 +267,6 @@ with get_connection() as conn:
 
 ## Next steps
 
+- [Show your own figures and tables with building blocks](building_blocks.md)
 - [Edit a parquet file with the ParquetEditor](parqueteditor.md)
 - [Edit form data with the DataEditor](dataeditor.md)

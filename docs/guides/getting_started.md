@@ -356,7 +356,7 @@ variable selector.
 This is the finished app. You can also find it in the repository, in
 [demo/getting_started](https://github.com/statisticsnorway/ssb-dash-framework/tree/main/demo/getting_started).
 
-The guide [Show your own figures and tables](building_blocks.md) explains `inputs`,
+The guide [Show your own figures and tables with building blocks](building_blocks.md) explains `inputs`,
 `output` and `clickdata_func` in more detail.
 
 ## How YAML and Python fit together
@@ -479,6 +479,6 @@ Stop the app with `Ctrl+C` and start it again.
 Now you know how an app is built. Next:
 
 - [Connect to your data](connecting_to_data.md)
-- [Show your own figures and tables](building_blocks.md)
+- [Show your own figures and tables with building blocks](building_blocks.md)
 - [Edit a parquet file with the ParquetEditor](parqueteditor.md)
 - [Edit form data with the DataEditor](dataeditor.md)
