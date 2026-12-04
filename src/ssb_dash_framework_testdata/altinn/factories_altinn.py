@@ -14,6 +14,8 @@ the output reproducible.
 from __future__ import annotations
 
 import calendar
+import functools
+import random
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -22,6 +24,7 @@ from datetime import timedelta
 import factory
 from factory.random import randgen
 from faker import Faker
+from klass import KlassClassification
 
 LOCALE = "no_NO"
 _fake = Faker(LOCALE)  # shares its random state with factory_boy
@@ -33,6 +36,10 @@ EMPTY_COMMENT = ""  # comment columns without a comment are "" and never NULL
 STATUSES = ("Ferdig", "Under arbeid", "Ubehandlet")
 PHRASE_NEW_CONTACT = "Ny kontaktperson fra neste periode"
 PHRASE_DEMANDING = "Krevende utfylling"
+
+KLASS_DATE = "2026-01-01"  # the code lists are fetched as valid on this date
+KLASS_NAERING = 6  # Standard for næringsgruppering (SN2025)
+KLASS_KOMMUNE = 131  # Standard for kommuneinndeling
 
 
 # --------------------------------------------------------------------------- #
@@ -111,6 +118,8 @@ class Unit:
     kontaktperson: str
     epost: str | None
     telefon: str
+    naering: str
+    kommune: str
 
 
 # --------------------------------------------------------------------------- #
@@ -161,6 +170,25 @@ def random_comment(p: float, phrase: str) -> str:
     return phrase if randgen.random() < p else EMPTY_COMMENT
 
 
+def _klass_codes(classification_id: int, level: int | None = None) -> tuple[str, ...]:
+    codes = KlassClassification(classification_id).get_codes(
+        from_date=KLASS_DATE, select_level=level
+    )
+    return tuple(sorted(codes.data["code"]))
+
+
+@functools.cache
+def naering_codes() -> tuple[str, ...]:
+    """Top-level (næringshovedområde) codes of the KLASS næring classification."""
+    return _klass_codes(KLASS_NAERING, level=1)
+
+
+@functools.cache
+def kommune_codes() -> tuple[str, ...]:
+    """KLASS kommune codes, without 9999 Uoppgitt. Fylke is the first two digits."""
+    return tuple(c for c in _klass_codes(KLASS_KOMMUNE) if c != "9999")
+
+
 def _ascii(name: str) -> str:
     table = str.maketrans({"æ": "ae", "ø": "o", "å": "a"})
     return ".".join(re.sub(r"[^a-z]+", " ", name.lower().translate(table)).split())
@@ -208,6 +236,14 @@ class UnitFactory(factory.Factory):
     )
     telefon = factory.LazyFunction(
         lambda: randgen.choice("49") + f"{randgen.randrange(10 ** 7):07d}"
+    )
+    # Drawn from an ident-seeded RNG so the shared random stream, and with it the
+    # rest of the generated data, does not shift when these fields are added.
+    naering = factory.LazyAttribute(
+        lambda o: random.Random(f"naering-{o.ident}").choice(naering_codes())
+    )
+    kommune = factory.LazyAttribute(
+        lambda o: random.Random(f"kommune-{o.ident}").choice(kommune_codes())
     )
 
 

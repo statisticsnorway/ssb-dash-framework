@@ -225,6 +225,8 @@ RA_0187 = FormSpec(
             "NNAMREIB DRANOEL O",
             "dranoel.nnamreib@ssb.no",
             "99889988",
+            "L",
+            "3401",
         ),
         Unit(
             "12222222",
@@ -238,6 +240,8 @@ RA_0187 = FormSpec(
             "GRETE GRØNN",
             "grete.gronn@example.no",
             "40404040",
+            "A",
+            "0301",
         ),
         Unit(
             "12333333",
@@ -251,6 +255,8 @@ RA_0187 = FormSpec(
             "NILS NORDAVIND",
             None,
             "41414141",
+            "I",
+            "5501",
         ),
     ),
     new_state=_ra0187_state,
@@ -278,6 +284,8 @@ RA_0745 = FormSpec(
             "DOLLY DUCK",
             None,
             "12345678",
+            "N",
+            "3411",
         ),
         Unit(
             "ATF2134661",
@@ -291,6 +299,8 @@ RA_0745 = FormSpec(
             "SOLVEIG SOL",
             "solveig.sol@example.no",
             "90909090",
+            "A",
+            "3411",
         ),
         Unit(
             "ATF2134662",
@@ -304,6 +314,8 @@ RA_0745 = FormSpec(
             "VEGARD VESTRE",
             "vegard.vestre@example.no",
             "91919191",
+            "A",
+            "1121",
         ),
     ),
     new_state=_ra0745_state,
@@ -382,6 +394,9 @@ def _info_rows(form: FormSpec, unit: Unit, periode: str) -> list[EnhetsInfo]:
         ("enhetsPostnr", unit.postnr),
         ("enhetsPoststed", unit.poststed),
         ("enhetsAvdeling", unit.avdeling),
+        ("naering", unit.naering),
+        ("kommune", unit.kommune),
+        ("fylke", unit.kommune[:2]),
     )
     return [
         EnhetsInfoFactory.build(
