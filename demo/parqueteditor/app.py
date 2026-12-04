@@ -12,12 +12,12 @@ from ssb_dash_framework import main_layout
 
 # Here the base of the app is built from the supplied yaml config file
 # No need to change this part of the .py file
-# If you want to include more modules, you can update the app.yaml file
+# If you want to include more modules, you can update the base.yaml file
 
 yaml_content = config_parser_yaml(
-    "app.yaml"
+    "base.yaml"
     if os.getenv("DAPLA_SERVICE", None) == "JUPYTERLAB"
-    else "demo/parqueteditor/app.yaml"
+    else "demo/parqueteditor/base.yaml"
 )
 config = AppConfig(**yaml_content)
 app, tab_list, window_list = build_app_from_config(config)
