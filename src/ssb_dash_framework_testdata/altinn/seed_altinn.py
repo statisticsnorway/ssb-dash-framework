@@ -15,6 +15,8 @@ What is generated:
   * Every unit is present in every period and has one active submission per period.
   * One superseded (aktiv = FALSE) submission is forced for RA-0187 / 12111111 / 2026-01,
     as in the original data. `--resubmit-rate` adds random ones.
+  * naering and kommune (and with it fylke) change now and then between periods, at the
+    rates in CHANGE_RATES.
   * The numbers move gradually: RA-0187 prefills last period's omsetning, and RA-0745 changes
     its areal a little each year.
 """
@@ -23,10 +25,12 @@ from __future__ import annotations
 
 import argparse
 import math
+import random
 from collections.abc import Callable
 from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import fields
+from dataclasses import replace
 from datetime import datetime
 from datetime import timedelta
 from pathlib import Path
@@ -47,6 +51,8 @@ try:
     from .factories_altinn import SkjemaMottakFactory
     from .factories_altinn import Unit
     from .factories_altinn import UnitFactory
+    from .factories_altinn import kommune_codes
+    from .factories_altinn import naering_codes
 except ImportError:  # run as a plain script
     from factories_altinn import Enheter
     from factories_altinn import EnheterFactory
@@ -60,10 +66,20 @@ except ImportError:  # run as a plain script
     from factories_altinn import SkjemaMottakFactory
     from factories_altinn import Unit
     from factories_altinn import UnitFactory
+    from factories_altinn import kommune_codes
+    from factories_altinn import naering_codes
 
 OUT_DIR = Path(__file__).parent / "data"  # the .sql files are written here
 DEFAULT_SEED = 1234
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
+
+# Chance, per unit and period after the first, that a variable in enhetsinfo gets a new
+# value from its code list. fylke follows kommune.
+CHANGE_RATES = {"naering": 0.01, "kommune": 0.01}
+CHANGE_CODES: dict[str, Callable[[], tuple[str, ...]]] = {
+    "naering": naering_codes,
+    "kommune": kommune_codes,
+}
 
 # (feltsti, feltnavn, verdi, alias, dybde, indeks), the skjemadata columns after the keys
 Answer = tuple[str, str, str | None, str | None, int | None, int | None]
@@ -406,6 +422,22 @@ def _info_rows(form: FormSpec, unit: Unit, periode: str) -> list[EnhetsInfo]:
     ]
 
 
+def _units_per_period(form: FormSpec, unit: Unit, seed: int) -> list[Unit]:
+    """The unit as it is in each period, with the occasional change from CHANGE_RATES."""
+    # A separate RNG keeps the shared random stream, and the other tables, unaffected.
+    rng = random.Random(f"{seed}-changes-{form.code}-{unit.ident}")
+    versions = [unit]
+    for _ in form.periods[1:]:
+        current = versions[-1]
+        for variabel, rate in CHANGE_RATES.items():
+            if rng.random() < rate:
+                old = getattr(current, variabel)
+                new = rng.choice([c for c in CHANGE_CODES[variabel]() if c != old])
+                current = replace(current, **{variabel: new})
+        versions.append(current)
+    return versions
+
+
 def build_dataset(
     seed: int = DEFAULT_SEED,
     extra_units: int = 0,
@@ -432,8 +464,11 @@ def build_dataset(
         ds.units[form.code] = units
 
         for unit in units:
+            versions = _units_per_period(form, unit, seed)
             ds.enhetsinfo[(form.code, unit.ident)] = [
-                r for p in form.periods for r in _info_rows(form, unit, p)
+                r
+                for p, version in zip(form.periods, versions)
+                for r in _info_rows(form, version, p)
             ]
 
         states = {u.ident: form.new_state() for u in units}
