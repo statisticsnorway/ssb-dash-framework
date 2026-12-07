@@ -42,8 +42,8 @@ def is_canonical_hb_period(
                 month = 1 + (int(quarter) - 1) * 3
                 date(int(year), month, 1)
             case TimeUnitType.MONTH:
-                year, month = period_value.split("-")
-                date(int(year), int(month), 1)
+                year, month_value = period_value.split("-")
+                date(int(year), int(month_value), 1)
             case TimeUnitType.WEEK:
                 year, week = period_value.split("-W")
                 date.fromisocalendar(int(year), int(week), 1)

@@ -84,6 +84,10 @@ them into ``HBMethod`` as shown above.
 The source is replaceable: an alternative handler can implement
 ``HBDataHandlerMeta`` and return an ``HBDataResult``. This keeps ``HBMethod``
 independent of Altinn and permits prepared DataFrames or other data sources.
+``HBMethod`` calls the inherited ``get_validated_hb_data_result`` wrapper,
+which validates the returned DataFrame against the shared HB contract and
+configured period frequency even when a custom handler overrides
+``get_hb_dataframe``.
 
 Common HB DataFrame contract
 ----------------------------
@@ -157,11 +161,15 @@ periods.
 Results and limitations
 -----------------------
 
-The module delegates HB calculation to Vaskify. The current call uses
-``p_u=0.5``, ``p_a=0.05``, ``p_c=20``, and the 25th and 75th percentiles; these
-parameters are fixed in the module, not user-editable. They are integration
-defaults, not a claim that one calibration is appropriate for every group or
-comparison period; parameter choices require methodology approval.
+The module delegates HB calculation to Vaskify. The initially collapsed
+**Advanced HB thresholds** section lets users adjust ``p_u``, ``p_a``, and
+``p_c`` for a run. Leave all three fields empty to use the defaults supplied by
+Vaskify. To override them, provide all three custom values. ``p_u`` and ``p_a``
+must be finite values from 0 to 1 inclusive; ``p_c`` must be finite and greater
+than 0. The limits
+are also shown in the section's tooltip. Parameter choices should be reviewed
+for the statistic and comparison group; the defaults are not a claim that one
+calibration is appropriate for every case.
 
 The result plot shows the value in selected period ``t`` against Vaskify's
 returned ratio. It also shows the returned median ratio and lower and upper

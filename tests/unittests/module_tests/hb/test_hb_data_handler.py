@@ -1,3 +1,4 @@
+from typing import Any
 from typing import cast
 from typing import get_type_hints
 
@@ -58,6 +59,30 @@ def test_hb_data_handler_meta_returns_hb_data_result() -> None:
     assert return_type is HBDataResult
 
 
+def test_validated_hb_data_result_checks_output_of_overridden_handler() -> None:
+    class HandlerWithInvalidOverride(HBDataHandlerMeta):
+        def get_hb_dataframe(
+            self,
+            *,
+            selected_hb_variable: str,
+            hb_comparison_periods: tuple[str, str],
+            configured_hb_strata_variable: str | None = None,
+        ) -> HBDataResult:
+            invalid_dataframe = valid_hb_dataframe()
+            invalid_dataframe["value"] = ["12.5", "10.0"]
+            return HBDataResult(hb_dataframe=invalid_dataframe)
+
+    handler = HandlerWithInvalidOverride()
+
+    with pytest.raises(TypeError, match="numeric dtype"):
+        handler.get_validated_hb_data_result(
+            selected_hb_variable="turnover",
+            hb_comparison_periods=("2023", "2024"),
+            configured_hb_strata_variable=None,
+            configured_hb_frequency=TimeUnitType.YEAR,
+        )
+
+
 @pytest.mark.parametrize(
     ("column_name", "column_value"),
     [
@@ -67,7 +92,7 @@ def test_hb_data_handler_meta_returns_hb_data_result() -> None:
     ],
 )
 def test_validate_hb_dataframe_rejects_invalid_required_column_types(
-    column_name: str, column_value: list[object]
+    column_name: str, column_value: list[Any]
 ) -> None:
     hb_input_dataframe = valid_hb_dataframe()
     hb_input_dataframe[column_name] = column_value
@@ -219,9 +244,9 @@ def test_validate_hb_dataframe_allows_missing_numeric_values() -> None:
 
     validated_dataframe = validate_hb_dataframe(hb_input_dataframe)
 
-    assert pd.isna(validated_dataframe.loc[0, "value"])
+    assert pd.isna(cast(Any, validated_dataframe.loc[0, "value"]))
 
 
 def test_hb_data_handler_meta_requires_get_hb_dataframe_implementation() -> None:
     with pytest.raises(TypeError, match="abstract"):
-        HBDataHandlerMeta()
+        cast(Any, HBDataHandlerMeta)()

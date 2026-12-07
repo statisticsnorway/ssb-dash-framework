@@ -1,4 +1,6 @@
+from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 from unittest.mock import Mock
 from unittest.mock import call
 
@@ -32,7 +34,7 @@ def test_active_candidate_selection_uses_latest_submission_per_period(
     )
 
     @contextmanager
-    def use_sqlite_backend():
+    def use_sqlite_backend() -> Iterator[Any]:
         yield sqlite_backend
 
     monkeypatch.setattr(candidate_retrieval, "get_connection", use_sqlite_backend)

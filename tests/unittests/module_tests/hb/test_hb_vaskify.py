@@ -1,3 +1,4 @@
+from typing import Any
 from typing import cast
 from unittest.mock import Mock
 
@@ -132,9 +133,6 @@ def test_run_hb_vaskify_maps_arguments_without_filtering_input(
         time_var="period",
         time_periods=["2023", "2024"],
         strata_var=expected_strata_var,
-        pu=0.5,
-        pa=0.05,
-        pc=20,
         percentiles=(0.25, 0.75),
         flag="flag_hb",
         output_format="wide",
@@ -142,7 +140,27 @@ def test_run_hb_vaskify_maps_arguments_without_filtering_input(
     )
     assert result is expected_result
     assert hb_input_dataframe["value"].tolist()[:3] == [0.0, -5.0, 2.0]
-    assert pd.isna(hb_input_dataframe.loc[3, "value"])
+    assert pd.isna(cast(Any, hb_input_dataframe.loc[3, "value"]))
+
+
+def test_run_hb_vaskify_passes_custom_thresholds_to_detect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    detector = Mock()
+    detector.hb.return_value = valid_vaskify_result_dataframe()
+    monkeypatch.setattr(hb_vaskify, "Detect", Mock(return_value=detector))
+
+    hb_vaskify.run_hb_vaskify(
+        valid_hb_input_dataframe(),
+        hb_comparison_periods=("2023", "2024"),
+        p_u=0.25,
+        p_a=0.2,
+        p_c=10.5,
+    )
+
+    assert detector.hb.call_args.kwargs["pu"] == 0.25
+    assert detector.hb.call_args.kwargs["pa"] == 0.2
+    assert detector.hb.call_args.kwargs["pc"] == 10.5
 
 
 @pytest.mark.parametrize(
@@ -273,7 +291,7 @@ def test_run_hb_vaskify_propagates_vaskify_errors(
 )
 def test_run_hb_vaskify_rejects_invalid_result_unit_ids(
     monkeypatch: pytest.MonkeyPatch,
-    result_unit_ids: list[object],
+    result_unit_ids: list[Any],
     error_type: type[Exception],
     error_message: str,
 ) -> None:
@@ -372,7 +390,7 @@ def test_run_hb_vaskify_rejects_missing_required_columns(
 def test_run_hb_vaskify_rejects_incompatible_required_column_dtypes(
     monkeypatch: pytest.MonkeyPatch,
     column_name: str,
-    invalid_values: list[object],
+    invalid_values: list[Any],
     error_message: str,
 ) -> None:
     detect = Mock()

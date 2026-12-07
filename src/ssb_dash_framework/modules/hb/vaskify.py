@@ -1,7 +1,7 @@
 """Vaskify execution boundary for the HB module."""
 
 import pandas as pd
-from vaskify import Detect
+from vaskify import Detect as Detect
 
 from ssb_dash_framework.setup.variableselector.time_unit import TimeUnitType
 
@@ -14,6 +14,9 @@ def run_hb_vaskify(
     *,
     hb_comparison_periods: tuple[str, str],
     configured_hb_strata_variable: str | None = None,
+    p_u: float | None = None,
+    p_a: float | None = None,
+    p_c: float | None = None,
 ) -> pd.DataFrame:
     """Run Vaskify HB against the common HB input DataFrame.
 
@@ -22,6 +25,9 @@ def run_hb_vaskify(
         hb_comparison_periods: The ordered periods to compare.
         configured_hb_strata_variable: The configured source strata variable,
             if the input includes a normalized ``strata`` column.
+        p_u: Vaskify HB threshold parameter, between 0 and 1 inclusive.
+        p_a: Vaskify HB threshold parameter, between 0 and 1 inclusive.
+        p_c: Positive Vaskify HB threshold parameter.
 
     Returns:
         The DataFrame returned by Vaskify's HB method.
@@ -32,18 +38,29 @@ def run_hb_vaskify(
     )
     _validate_hb_comparison_periods(hb_input_dataframe, hb_comparison_periods)
     detector = Detect(hb_input_dataframe, id_nr="unit_id")
+    hb_options: dict[str, float] = {}
+    custom_thresholds = (p_u, p_a, p_c)
+    if any(threshold is not None for threshold in custom_thresholds):
+        if any(threshold is None for threshold in custom_thresholds):
+            raise ValueError(
+                "p_u, p_a, and p_c must all be supplied for custom thresholds."
+            )
+        assert p_u is not None and p_a is not None and p_c is not None
+        hb_options = {
+            "pu": p_u,
+            "pa": p_a,
+            "pc": p_c,
+        }
     hb_result = detector.hb(
         y_var="value",
         time_var="period",
         time_periods=list(hb_comparison_periods),
         strata_var="strata" if configured_hb_strata_variable is not None else "",
-        pu=0.5,
-        pa=0.05,
-        pc=20,
         percentiles=(0.25, 0.75),
         flag="flag_hb",
         output_format="wide",
         output_scope="all",
+        **hb_options,
     )
     _validate_hb_vaskify_result(
         hb_result,
@@ -147,9 +164,17 @@ def normalize_hb_result(
 
     if normalized_context_columns:
         normalized_hb_result = normalized_hb_result.join(
-            pd.DataFrame(normalized_context_columns, index=hb_unit_ids)
+            pd.DataFrame(normalized_context_columns, index=hb_unit_ids),
+            how="left",
+            on=None,
+            validate="one_to_one",
         )
-    normalized_hb_result = normalized_hb_result.join(hb_comparison_values)
+    normalized_hb_result = normalized_hb_result.join(
+        hb_comparison_values,
+        how="left",
+        on=None,
+        validate="one_to_one",
+    )
 
     comparison_value_columns = {
         f"value_{hb_period}" for hb_period in hb_comparison_periods
@@ -167,7 +192,7 @@ def normalize_hb_result(
     )
     if context_diagnostic_collisions:
         conflicting_column_names = ", ".join(
-            sorted(context_diagnostic_collisions)
+            sorted(str(column_name) for column_name in context_diagnostic_collisions)
         )
         raise ValueError(
             "HB source context collides with Vaskify diagnostic columns: "

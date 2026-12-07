@@ -1,6 +1,7 @@
+import json
 import logging
 from collections.abc import Callable
-from io import StringIO
+from typing import Any
 from unittest.mock import Mock
 
 import dash_bootstrap_components as dbc
@@ -8,9 +9,12 @@ import pandas as pd
 import pytest
 from dash import Input
 from dash import Output
+from dash import State
+from dash import dcc
 from dash import html
 from dash.development.base_component import Component
 from dash.exceptions import PreventUpdate
+from dash_iconify import DashIconify
 
 from ssb_dash_framework.modules.hb.data_handler import HBDataHandlerMeta
 from ssb_dash_framework.modules.hb.data_handler import HBDataResult
@@ -40,7 +44,9 @@ class StubHBDataHandler(HBDataHandlerMeta):
                 "value": [10.0, 12.0],
             }
         )
-        self.hb_warnings = (HBDataWarning("Missing value.", "unit-1", "2023"),)
+        self.hb_warnings: tuple[HBDataWarning, ...] = (
+            HBDataWarning("Missing value.", "unit-1", "2023"),
+        )
 
     def get_hb_dataframe(
         self,
@@ -89,17 +95,34 @@ def _component_ids(component: Component) -> set[str]:
     return component_ids
 
 
+def _find_component_by_id(component: Component, component_id: str) -> Component | None:
+    if getattr(component, "id", None) == component_id:
+        return component
+    children = getattr(component, "children", None)
+    if isinstance(children, (list, tuple)):
+        for child in children:
+            if isinstance(child, Component):
+                result = _find_component_by_id(child, component_id)
+                if result is not None:
+                    return result
+    elif isinstance(children, Component):
+        return _find_component_by_id(children, component_id)
+    return None
+
+
 def _capture_hb_method_callbacks(
     monkeypatch: pytest.MonkeyPatch,
-) -> list[tuple[tuple[object, ...], dict[str, object], Callable[..., object]]]:
+) -> list[tuple[tuple[object, ...], dict[str, object], Callable[..., Any]]]:
     captured_callbacks: list[
-        tuple[tuple[object, ...], dict[str, object], Callable[..., object]]
+        tuple[tuple[object, ...], dict[str, object], Callable[..., Any]]
     ] = []
 
-    def capture_callback(*dependencies: object, **kwargs: object):
+    def capture_callback(
+        *dependencies: object, **kwargs: object
+    ) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
         def register(
-            callback_function: Callable[..., object],
-        ) -> Callable[..., object]:
+            callback_function: Callable[..., Any],
+        ) -> Callable[..., Any]:
             captured_callbacks.append((dependencies, kwargs, callback_function))
             return callback_function
 
@@ -129,6 +152,7 @@ def test_hb_method_initializes_modulebase_with_injected_handler(
     )
 
     assert hb_method.label == "HB metoden"
+    assert isinstance(hb_method.icon, DashIconify)
     assert hb_method.icon.icon == "keyline-icons:pencil-ruler-sharp-duotone"
     assert hb_method.hb_data_handler is hb_data_handler
     assert isinstance(hb_method.module_layout, html.Div)
@@ -153,7 +177,20 @@ def test_hb_manual_run_gate_uses_supported_button_click_property(
     )
 
     clientside_callback.assert_called_once()
-    assert clientside_callback.call_args.args[3].component_property == "n_clicks"
+    assert clientside_callback.call_args.args[4].component_property == "n_clicks"
+    assert clientside_callback.call_args.args[5] == Input(
+        "var-statistikkvariabel", "value"
+    )
+    assert clientside_callback.call_args.args[6] == Input("var-periode", "value")
+    assert clientside_callback.call_args.args[7:10] == (
+        Input(f"{hb_method.module_id}-hb_p_u", "value"),
+        Input(f"{hb_method.module_id}-hb_p_a", "value"),
+        Input(f"{hb_method.module_id}-hb_p_c", "value"),
+    )
+    assert clientside_callback.call_args.args[10] == State(
+        f"{hb_method.module_id}-hb_run_gate_state",
+        "data",
+    )
     assert hb_method.module_layout.children[0].storage_type == "memory"
 
 
@@ -184,9 +221,15 @@ def test_hb_method_instances_have_unique_module_scoped_component_ids(
         assert {
             f"{hb_method.module_id}-hb_controls",
             f"{hb_method.module_id}-hb_run_button",
+            f"{hb_method.module_id}-hb_thresholds_button",
+            f"{hb_method.module_id}-hb_thresholds_modal",
+            f"{hb_method.module_id}-hb_thresholds_close",
+            f"{hb_method.module_id}-hb_p_u",
+            f"{hb_method.module_id}-hb_p_a",
+            f"{hb_method.module_id}-hb_p_c",
+            f"{hb_method.module_id}-hb_threshold_validation_message",
             f"{hb_method.module_id}-hb_info_icon",
             f"{hb_method.module_id}-hb_result_loading",
-            f"{hb_method.module_id}-hb_error_message",
             f"{hb_method.module_id}-hb_empty_state",
             f"{hb_method.module_id}-hb_result_store",
             f"{hb_method.module_id}-hb_run_gate_state",
@@ -221,6 +264,27 @@ def test_hb_method_instances_have_unique_module_scoped_component_ids(
         tooltip_body = " ".join(section.children[1] for section in tooltip_sections)
         assert "r_i =" not in tooltip_body
         assert "L_e =" not in tooltip_body
+        thresholds_modal = _find_component_by_id(
+            hb_method.module_layout,
+            f"{hb_method.module_id}-hb_thresholds_modal",
+        )
+        assert isinstance(thresholds_modal, dbc.Modal)
+        assert thresholds_modal.is_open is False
+        for parameter_name, default_value in (
+            ("p_u", None),
+            ("p_a", None),
+            ("p_c", None),
+        ):
+            threshold_input = _find_component_by_id(
+                hb_method.module_layout,
+                f"{hb_method.module_id}-hb_{parameter_name}",
+            )
+            assert isinstance(threshold_input, dcc.Input)
+            assert threshold_input.value == default_value
+        threshold_description = thresholds_modal.children[1].children[0]
+        assert isinstance(threshold_description, html.P)
+        assert "Vaskify defaults" in threshold_description.children
+        assert "custom-verdier" in threshold_description.children
 
 
 def test_hb_method_can_be_placed_as_tab_or_window(
@@ -358,11 +422,15 @@ def test_hb_run_callback_calls_handler_vaskify_and_normalizer_in_order(
         *,
         hb_comparison_periods: tuple[str, str],
         configured_hb_strata_variable: str | None = None,
+        p_u: float = 0.5,
+        p_a: float = 0.05,
+        p_c: float = 20,
     ) -> pd.DataFrame:
         execution_order.append("vaskify")
         assert hb_input_dataframe is hb_data_handler.hb_dataframe
         assert hb_comparison_periods == ("2023", "2024")
         assert configured_hb_strata_variable == "fylke"
+        assert (p_u, p_a, p_c) == (0.25, 0.2, 10.5)
         return hb_vaskify_result_dataframe
 
     def fake_normalize_hb_result(
@@ -410,6 +478,9 @@ def test_hb_run_callback_calls_handler_vaskify_and_normalizer_in_order(
             "hb_run_request_id": 1,
             "selected_hb_variable": "omsetning",
             "selector_period_value": "2024",
+            "p_u": 0.25,
+            "p_a": 0.2,
+            "p_c": 10.5,
         }
     )
 
@@ -443,6 +514,54 @@ def test_hb_run_callback_calls_handler_vaskify_and_normalizer_in_order(
     )
     assert not hasattr(hb_method, "selected_hb_variable")
     assert not hasattr(hb_method, "selector_period_value")
+
+
+@pytest.mark.parametrize(
+    ("parameter_name", "parameter_value", "error_message"),
+    [
+        ("p_u", -0.01, "p_u must be between 0 and 1"),
+        ("p_u", 1.01, "p_u must be between 0 and 1"),
+        ("p_a", -0.01, "p_a must be between 0 and 1"),
+        ("p_a", 1.01, "p_a must be between 0 and 1"),
+        ("p_c", 0, "p_c must be greater than 0"),
+        ("p_c", -1, "p_c must be greater than 0"),
+        ("p_u", float("nan"), "p_u must be a finite number"),
+        ("p_a", float("inf"), "p_a must be a finite number"),
+        (
+            "p_c",
+            None,
+            "p_u, p_a, and p_c must all be supplied for custom thresholds",
+        ),
+    ],
+)
+def test_hb_thresholds_are_validated_before_fetching_data(
+    monkeypatch: pytest.MonkeyPatch,
+    parameter_name: str,
+    parameter_value: object,
+    error_message: str,
+) -> None:
+    configured_hb_time_unit = _configure_hb_selectors(monkeypatch)
+    hb_data_handler = StubHBDataHandler()
+    hb_method = HBMethod(
+        hb_data_handler=hb_data_handler,
+        hb_variable_selector="statistikkvariabel",
+        configured_hb_time_unit=configured_hb_time_unit,
+    )
+    threshold_values: dict[str, object] = {
+        "p_u": 0.5,
+        "p_a": 0.05,
+        "p_c": 20,
+    }
+    threshold_values[parameter_name] = parameter_value
+
+    with pytest.raises(ValueError, match=error_message):
+        hb_method._execute_hb_run(
+            selected_hb_variable="omsetning",
+            selector_period_value="2024",
+            **threshold_values,
+        )
+
+    assert hb_data_handler.calls == []
 
 
 def test_hb_result_callback_displays_diagnostics_and_candidate_states(
@@ -502,12 +621,20 @@ def test_hb_result_callback_displays_diagnostics_and_candidate_states(
         "Øvre grense — A",
         "Nedre grense — A",
     }.issubset(hb_trace_names)
+    diagnostic_traces = [
+        trace
+        for trace in hb_result_figure.data
+        if trace.name in {"Median ratio — A", "Øvre grense — A", "Nedre grense — A"}
+    ]
+    assert all(trace.mode == "lines" for trace in diagnostic_traces)
+    assert all(trace.mode == "markers" for trace in hb_result_figure.data if trace.name in {"Flagget", "Ikke flagget"})
     assert hb_result_figure.layout.xaxis.title.text == "Verdi i 2024"
     assert hb_result_figure.layout.yaxis.title.text == "Forholdstall (ratio)"
     assert all(
         trace.customdata is not None
         and all(isinstance(point_customdata[0], str) for point_customdata in trace.customdata)
         for trace in hb_result_figure.data
+        if trace.name in {"Flagget", "Ikke flagget"}
     )
     candidate_traces_by_name = {
         trace.name: trace for trace in hb_result_figure.data if trace.name in {"Flagget", "Ikke flagget"}
@@ -521,11 +648,12 @@ def test_hb_result_callback_displays_diagnostics_and_candidate_states(
         "Verdi i 2023: %{customdata[1]}"
         in candidate_traces_by_name["Flagget"].hovertemplate
     )
-    median_trace = next(
-        trace for trace in hb_result_figure.data if trace.name == "Median ratio — A"
+    assert all(
+        trace.hoverinfo == "skip"
+        and trace.hovertemplate is None
+        and trace.customdata is None
+        for trace in diagnostic_traces
     )
-    assert median_trace.customdata[0][1] == 10.0
-    assert "Verdi i 2023: %{customdata[1]}" in median_trace.hovertemplate
     assert hb_result_graph_style == {"display": "block"}
     assert hb_empty_state_style == {"display": "none"}
     assert candidate_state_summary == (
@@ -743,7 +871,9 @@ def test_hb_module_integration_with_fake_handler_avoids_production_backend(
     )
     fake_hb_data_handler = FakeHBDataHandler(hb_input_dataframe)
 
-    def production_backend_must_not_be_called(*args: object, **kwargs: object):
+    def production_backend_must_not_be_called(
+        *args: object, **kwargs: object
+    ) -> None:
         raise AssertionError("The fake-handler integration test accessed the backend.")
 
     monkeypatch.setattr(
@@ -768,9 +898,13 @@ def test_hb_module_integration_with_fake_handler_avoids_production_backend(
             "selector_period_value": "2024",
         }
     )
-    normalized_hb_result_dataframe = pd.read_json(
-        StringIO(hb_result_store_data["hb_result_dataframe_json"]),
-        orient="split",
+    hb_result_json = hb_result_store_data["hb_result_dataframe_json"]
+    assert isinstance(hb_result_json, str)
+    hb_result_payload = json.loads(hb_result_json)
+    normalized_hb_result_dataframe = pd.DataFrame(
+        hb_result_payload["data"],
+        columns=hb_result_payload["columns"],
+        index=hb_result_payload["index"],
     )
 
     assert fake_hb_data_handler.requests[0].selected_hb_variable == "omsetning"

@@ -36,6 +36,40 @@ class HBDataResult:
 class HBDataHandlerMeta(ABC):
     """Interface for handlers that provide validated HB data and warnings."""
 
+    def get_validated_hb_data_result(
+        self,
+        *,
+        selected_hb_variable: str,
+        hb_comparison_periods: tuple[str, str],
+        configured_hb_strata_variable: str | None = None,
+        configured_hb_frequency: TimeUnitType,
+    ) -> HBDataResult:
+        """Return a validated result, including for overridden handlers.
+
+        Args:
+            selected_hb_variable: Selected HB variable.
+            hb_comparison_periods: Periods to compare.
+            configured_hb_strata_variable: Optional strata variable.
+            configured_hb_frequency: Required period frequency.
+
+        Returns:
+            The handler result after validating its DataFrame.
+
+        Raises:
+            TypeError: If a DataFrame or required column has an invalid type.
+            ValueError: If the DataFrame violates the HB input contract.
+        """
+        hb_data_result = self.get_hb_dataframe(
+            selected_hb_variable=selected_hb_variable,
+            hb_comparison_periods=hb_comparison_periods,
+            configured_hb_strata_variable=configured_hb_strata_variable,
+        )
+        validate_hb_dataframe(
+            hb_data_result.hb_dataframe,
+            configured_hb_frequency=configured_hb_frequency,
+        )
+        return hb_data_result
+
     @abstractmethod
     def get_hb_dataframe(
         self,

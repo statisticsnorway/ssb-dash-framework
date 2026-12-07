@@ -1,6 +1,8 @@
 """HB methodology application module."""
 
 import logging
+import math
+from collections.abc import Iterable
 from dataclasses import asdict
 from io import StringIO
 from typing import Any
@@ -31,42 +33,129 @@ from .vaskify import run_hb_vaskify
 
 logger = logging.getLogger(__name__)
 
+def _validate_hb_thresholds(
+    p_u: object,
+    p_a: object,
+    p_c: object,
+) -> tuple[float, float, float] | None:
+    """Validate and normalize the user-configurable HB thresholds."""
+    threshold_values = (p_u, p_a, p_c)
+    if all(value is None for value in threshold_values):
+        return None
+    if any(value is None for value in threshold_values):
+        raise ValueError(
+            "p_u, p_a, and p_c must all be supplied for custom thresholds."
+        )
+
+    validated_thresholds: list[float] = []
+    for parameter_name, value in zip(
+        ("p_u", "p_a", "p_c"),
+        threshold_values,
+        strict=True,
+    ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"{parameter_name} must be a finite number.")
+        try:
+            numeric_value = float(value)
+        except OverflowError as error:
+            raise ValueError(f"{parameter_name} must be a finite number.") from error
+        if not math.isfinite(numeric_value):
+            raise ValueError(f"{parameter_name} must be a finite number.")
+        validated_thresholds.append(numeric_value)
+
+    p_u_value, p_a_value, p_c_value = validated_thresholds
+    if not 0 <= p_u_value <= 1:
+        raise ValueError("p_u must be between 0 and 1 (inclusive).")
+    if not 0 <= p_a_value <= 1:
+        raise ValueError("p_a must be between 0 and 1 (inclusive).")
+    if p_c_value <= 0:
+        raise ValueError("p_c must be greater than 0.")
+    return p_u_value, p_a_value, p_c_value
+
+
+# Start runs only on new manual clicks with valid selections.
+# Request IDs let the result callback discard stale responses.
 HB_RUN_GATE_CLIENTSIDE_FUNCTION = """
-function(buttonClicks, selectedVariable, selectedPeriod, gateState) {
+function(
+    runButtonClickCount,
+    selectedHbVariable,
+    selectedPeriodValue,
+    pUValue,
+    pAValue,
+    pCValue,
+    runGateState
+) {
     const noUpdate = window.dash_clientside.no_update;
-    const currentState = gateState || {};
-    const lastClickCount = Number(currentState.last_click_count || 0);
-    const clickCount = Number(buttonClicks || 0);
-    const isManualRun = clickCount > lastClickCount;
-    if (!isManualRun) {
-        return [noUpdate, noUpdate];
+    const currentGateState = runGateState || {};
+    const lastClickCount = Number(currentGateState.last_click_count || 0);
+    const currentClickCount = Number(runButtonClickCount || 0);
+    const isNewManualRun = currentClickCount > lastClickCount;
+    if (!isNewManualRun) {
+        return [noUpdate, noUpdate, ""];
     }
 
-    const selectionsAvailable =
-        typeof selectedVariable === "string" &&
-        selectedVariable.trim() !== "" &&
-        typeof selectedPeriod === "string" &&
-        selectedPeriod.trim() !== "";
+    const hasValidSelections =
+        typeof selectedHbVariable === "string" &&
+        selectedHbVariable.trim() !== "" &&
+        typeof selectedPeriodValue === "string" &&
+        selectedPeriodValue.trim() !== "";
     const nextClickState = {
-        ...currentState,
-        last_click_count: clickCount
+        ...currentGateState,
+        last_click_count: currentClickCount
     };
-    if (!selectionsAvailable) {
-        return [nextClickState, noUpdate];
+    if (!hasValidSelections) {
+        return [nextClickState, noUpdate, ""];
     }
 
-    const requestId = Number(currentState.request_id || 0) + 1;
+    const hasAnyThreshold =
+        pUValue !== null &&
+        pUValue !== undefined &&
+        pUValue !== "" ||
+        pAValue !== null &&
+        pAValue !== undefined &&
+        pAValue !== "" ||
+        pCValue !== null &&
+        pCValue !== undefined &&
+        pCValue !== "";
+    const hasValidThresholds =
+        typeof pUValue === "number" &&
+        Number.isFinite(pUValue) &&
+        pUValue >= 0 &&
+        pUValue <= 1 &&
+        typeof pAValue === "number" &&
+        Number.isFinite(pAValue) &&
+        pAValue >= 0 &&
+        pAValue <= 1 &&
+        typeof pCValue === "number" &&
+        Number.isFinite(pCValue) &&
+        pCValue > 0;
+    if (hasAnyThreshold && !hasValidThresholds) {
+        return [
+            nextClickState,
+            noUpdate,
+            "Leave all threshold fields empty for Vaskify defaults, or enter finite p_u and p_a values from 0 to 1 and a finite p_c greater than 0."
+        ];
+    }
+
+    const requestId = Number(currentGateState.request_id || 0) + 1;
     const nextState = {
         request_id: requestId,
-        last_click_count: clickCount
+        last_click_count: currentClickCount
     };
+    const hbRunRequest = {
+        hb_run_request_id: requestId,
+        selected_hb_variable: selectedHbVariable,
+        selector_period_value: selectedPeriodValue
+    };
+    if (hasValidThresholds) {
+        hbRunRequest.p_u = pUValue;
+        hbRunRequest.p_a = pAValue;
+        hbRunRequest.p_c = pCValue;
+    }
     return [
         nextState,
-        {
-            hb_run_request_id: requestId,
-            selected_hb_variable: selectedVariable,
-            selector_period_value: selectedPeriod
-        }
+        hbRunRequest,
+        ""
     ];
 }
 """
@@ -140,7 +229,7 @@ class HBMethod(ModuleBase):
                 "hb_variable_selector must differ from the configured period selector."
             )
         selector_period_state = VariableSelector.get_timevar(State)
-        VariableSelector.get_state(hb_variable_selector)
+        self._require_hb_variable_selector(hb_variable_selector)
         configured_period_state = VariableSelector.get_state(
             configured_hb_time_unit.name
         )[0]
@@ -159,6 +248,11 @@ class HBMethod(ModuleBase):
 
         super().__init__(as_type=as_type)
 
+    @staticmethod
+    def _require_hb_variable_selector(hb_variable_selector: str) -> None:
+        """Fail during initialization if the required selector is not configured."""
+        VariableSelector.get_state(hb_variable_selector)
+
     def layout(self) -> html.Div:
         """Create the HB controls and placeholders for a run's state and result."""
         return html.Div(
@@ -172,11 +266,121 @@ class HBMethod(ModuleBase):
                 dcc.Store(id=f"{self.module_id}-hb_result_store", data=None),
                 html.Div(
                     children=[
-                        dbc.Button(
-                            "Kjør HB-metoden",
-                            id=f"{self.module_id}-hb_run_button",
-                            n_clicks=0,
-                            className="ssb-btn primary-btn",
+                        html.Div(
+                            [
+                                dbc.Button(
+                                    "Kjør HB-metoden",
+                                    id=f"{self.module_id}-hb_run_button",
+                                    n_clicks=0,
+                                    className="ssb-btn primary-btn",
+                                ),
+                                dbc.Button(
+                                    "HB-innstillinger",
+                                    id=f"{self.module_id}-hb_thresholds_button",
+                                    n_clicks=0,
+                                    className="ssb-btn primary-btn",
+                                ),
+                            ],
+                            className="d-flex gap-2",
+                        ),
+                        dbc.Modal(
+                            [
+                                dbc.ModalHeader(dbc.ModalTitle("HB-innstillinger")),
+                                dbc.ModalBody(
+                                    [
+                                        html.P(
+                                            "Vaskify defaults brukes når feltene "
+                                            "står tomme. Fyll ut alle tre feltene "
+                                            "for å bruke custom-verdier."
+                                        ),
+                                        html.P(
+                                            "p_u justerer hvor mye forskjeller i "
+                                            "enhetenes størrelse påvirker vurderingen. "
+                                            "p_a tar hensyn til små forskjeller rundt "
+                                            "medianen. p_c bestemmer hvor vide "
+                                            "grensene rundt forventet utvikling blir."
+                                        ),
+                                        dbc.Row(
+                                            [
+                                                dbc.Col(
+                                                    [
+                                                        dbc.Label(
+                                                            "p_u",
+                                                            html_for=(
+                                                                f"{self.module_id}-hb_p_u"
+                                                            ),
+                                                        ),
+                                                        dcc.Input(
+                                                            id=f"{self.module_id}-hb_p_u",
+                                                            type="number",
+                                                            value=None,
+                                                            min=0,
+                                                            max=1,
+                                                            step="any",
+                                                            className="form-control",
+                                                        ),
+                                                    ],
+                                                    md=4,
+                                                ),
+                                                dbc.Col(
+                                                    [
+                                                        dbc.Label(
+                                                            "p_a",
+                                                            html_for=(
+                                                                f"{self.module_id}-hb_p_a"
+                                                            ),
+                                                        ),
+                                                        dcc.Input(
+                                                            id=f"{self.module_id}-hb_p_a",
+                                                            type="number",
+                                                            value=None,
+                                                            min=0,
+                                                            max=1,
+                                                            step="any",
+                                                            className="form-control",
+                                                        ),
+                                                    ],
+                                                    md=4,
+                                                ),
+                                                dbc.Col(
+                                                    [
+                                                        dbc.Label(
+                                                            "p_c",
+                                                            html_for=(
+                                                                f"{self.module_id}-hb_p_c"
+                                                            ),
+                                                        ),
+                                                        dcc.Input(
+                                                            id=f"{self.module_id}-hb_p_c",
+                                                            type="number",
+                                                            value=None,
+                                                            min=0,
+                                                            step="any",
+                                                            className="form-control",
+                                                        ),
+                                                    ],
+                                                    md=4,
+                                                ),
+                                            ]
+                                        ),
+                                    ]
+                                ),
+                                dbc.ModalFooter(
+                                    dbc.Button(
+                                        "OK",
+                                        id=f"{self.module_id}-hb_thresholds_close",
+                                        className="ssb-btn primary-btn",
+                                        n_clicks=0,
+                                    )
+                                ),
+                            ],
+                            id=f"{self.module_id}-hb_thresholds_modal",
+                            is_open=False,
+                        ),
+                        html.Div(
+                            id=f"{self.module_id}-hb_threshold_validation_message",
+                            role="alert",
+                            className="text-danger small",
                         ),
                         html.Span(
                             DashIconify(
@@ -258,9 +462,12 @@ class HBMethod(ModuleBase):
                                                 "og vurderer dem mot median og "
                                                 "kvartilspredning i "
                                                 "sammenligningsgruppen. Modulen "
-                                                "bruker faste verdier: "
+                                                "bruker Vaskify sine standardverdier "
+                                                "og 25. og 75. persentil. Tersklene "
+                                                "kan endres samlet under Advanced "
+                                                "HB thresholds. Siste sjekkede "
+                                                "Vaskify defaults er: "
                                                 "p_u = 0,5, p_a = 0,05, p_c = 20 "
-                                                "og 25. og 75. persentil."
                                             ),
                                         ]
                                     ),
@@ -271,11 +478,6 @@ class HBMethod(ModuleBase):
                         ),
                     ],
                     id=f"{self.module_id}-hb_controls",
-                ),
-                dbc.Alert(
-                    id=f"{self.module_id}-hb_error_message",
-                    color="danger",
-                    is_open=False,
                 ),
                 html.Div(
                     "Kjør HB-metoden for å vise resultater.",
@@ -311,6 +513,7 @@ class HBMethod(ModuleBase):
         selected_period_value_column = f"value_{hb_comparison_periods[1]}"
         hb_result_figure = go.Figure()
 
+        hb_strata_groups: Iterable[tuple[object, pd.DataFrame]]
         if self.configured_hb_strata_variable is not None:
             hb_strata_groups = normalized_hb_result_dataframe.groupby(
                 "strata",
@@ -349,20 +552,10 @@ class HBMethod(ModuleBase):
                     go.Scatter(
                         x=diagnostic_values_dataframe[selected_period_value_column],
                         y=diagnostic_values_dataframe[diagnostic_column],
-                        mode="lines+markers",
+                        mode="lines",
                         name=f"{diagnostic_label}{strata_label}",
                         line={"color": diagnostic_color, "dash": "solid"},
-                        marker={"size": 5},
-                        customdata=diagnostic_values_dataframe[
-                            ["unit_id", previous_period_value_column]
-                        ].to_numpy(),
-                        hovertemplate=(
-                            "Enhet: %{customdata[0]}<br>"
-                            f"Verdi i {hb_comparison_periods[1]}: %{{x}}<br>"
-                            f"Verdi i {hb_comparison_periods[0]}: "
-                            "%{customdata[1]}<br>"
-                            f"{diagnostic_label}: %{{y}}<extra>{strata_label}</extra>"
-                        ),
+                        hoverinfo="skip",
                     )
                 )
 
@@ -420,26 +613,40 @@ class HBMethod(ModuleBase):
         *,
         selected_hb_variable: str | None,
         selector_period_value: str | None,
+        p_u: object = None,
+        p_a: object = None,
+        p_c: object = None,
     ) -> dict[str, Any]:
         """Fetch, analyze, and normalize the HB data for one explicit run."""
         if not isinstance(selected_hb_variable, str) or not selected_hb_variable.strip():
             raise ValueError("Select an HB variable before running the HB method.")
         if not isinstance(selector_period_value, str) or not selector_period_value.strip():
             raise ValueError("Select a period before running the HB method.")
+        validated_thresholds = _validate_hb_thresholds(p_u, p_a, p_c)
 
         hb_comparison_periods = resolve_hb_comparison_periods(
             selected_hb_period=selector_period_value,
             configured_hb_time_unit=self.configured_hb_time_unit,
         )
-        hb_data_result = self.hb_data_handler.get_hb_dataframe(
+        hb_data_result = self.hb_data_handler.get_validated_hb_data_result(
             selected_hb_variable=selected_hb_variable,
             hb_comparison_periods=hb_comparison_periods,
             configured_hb_strata_variable=self.configured_hb_strata_variable,
+            configured_hb_frequency=self.configured_hb_time_unit.frequency,
         )
+        hb_vaskify_kwargs: dict[str, float] = {}
+        if validated_thresholds is not None:
+            p_u_value, p_a_value, p_c_value = validated_thresholds
+            hb_vaskify_kwargs = {
+                "p_u": p_u_value,
+                "p_a": p_a_value,
+                "p_c": p_c_value,
+            }
         hb_vaskify_result_dataframe = run_hb_vaskify(
             hb_data_result.hb_dataframe,
             hb_comparison_periods=hb_comparison_periods,
             configured_hb_strata_variable=self.configured_hb_strata_variable,
+            **hb_vaskify_kwargs,
         )
         normalized_hb_result_dataframe = normalize_hb_result(
             hb_data_result.hb_dataframe,
@@ -458,26 +665,25 @@ class HBMethod(ModuleBase):
 
     def module_callbacks(self) -> None:
         """Register callbacks for running HB and displaying the stored result."""
-        selected_hb_variable_state = VariableSelector.get_state(
+        selected_hb_variable_input = VariableSelector.get_input(
             self.hb_variable_selector
         )[0]
-        selector_period_state = VariableSelector.get_timevar(State)
-        selected_hb_variable_input = Input(
-            selected_hb_variable_state.component_id,
-            selected_hb_variable_state.component_property,
-        )
-        selector_period_input = Input(
-            selector_period_state.component_id,
-            selector_period_state.component_property,
-        )
+        selector_period_input = VariableSelector.get_timevar(Input)
 
         clientside_callback(
             HB_RUN_GATE_CLIENTSIDE_FUNCTION,
             Output(f"{self.module_id}-hb_run_gate_state", "data"),
             Output(f"{self.module_id}-hb_run_request", "data"),
+            Output(
+                f"{self.module_id}-hb_threshold_validation_message",
+                "children",
+            ),
             Input(f"{self.module_id}-hb_run_button", "n_clicks"),
             selected_hb_variable_input,
             selector_period_input,
+            Input(f"{self.module_id}-hb_p_u", "value"),
+            Input(f"{self.module_id}-hb_p_a", "value"),
+            Input(f"{self.module_id}-hb_p_c", "value"),
             State(f"{self.module_id}-hb_run_gate_state", "data"),
         )
 
@@ -500,20 +706,28 @@ class HBMethod(ModuleBase):
                 hb_run_result = self._execute_hb_run(
                     selected_hb_variable=selected_hb_variable,
                     selector_period_value=selector_period_value,
+                    p_u=hb_run_request.get("p_u"),
+                    p_a=hb_run_request.get("p_a"),
+                    p_c=hb_run_request.get("p_c"),
                 )
                 return {
                     **hb_run_result,
                     "hb_run_request_id": hb_run_request_id,
                 }
-            except Exception as error:
-                logger.error(
+            except Exception:
+                log_message = (
                     "HB run failed (module_id=%s, selected_hb_variable=%r, "
-                    "selector_period_value=%r, exception_type=%s).",
+                    "selector_period_value=%r)."
+                )
+                log_arguments = (
                     self.module_id,
                     selected_hb_variable,
                     selector_period_value,
-                    type(error).__name__,
                 )
+                if logger.isEnabledFor(logging.DEBUG):
+                    logger.exception(log_message, *log_arguments)
+                else:
+                    logger.error(log_message, *log_arguments)
                 return {
                     "hb_run_request_id": hb_run_request_id,
                     "hb_run_error": True,
@@ -621,3 +835,18 @@ class HBMethod(ModuleBase):
             if clicked_hb_unit_id not in normalized_hb_result_dataframe["unit_id"].values:
                 raise PreventUpdate
             return clicked_hb_unit_id
+
+        @callback(
+            Output(f"{self.module_id}-hb_thresholds_modal", "is_open"),
+            Input(f"{self.module_id}-hb_thresholds_button", "n_clicks"),
+            Input(f"{self.module_id}-hb_thresholds_close", "n_clicks"),
+            State(f"{self.module_id}-hb_thresholds_modal", "is_open"),
+            prevent_initial_call=True,
+        )
+        def toggle_hb_thresholds_modal(
+            open_clicks: int | None,
+            close_clicks: int | None,
+            is_open: bool,
+        ) -> bool:
+            del open_clicks, close_clicks
+            return not is_open
