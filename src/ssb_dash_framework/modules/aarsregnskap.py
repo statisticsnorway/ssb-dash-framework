@@ -293,9 +293,9 @@ class Aarsregnskap(ModuleBase):
                     pdf_bytes = f.read()
 
                 if len(pdf_bytes) > MAX_SIZE:
-                    import fitz  # pymupdf
+                    import pymupdf
 
-                    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+                    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
                     images = []
                     for page in doc:
                         pix = page.get_pixmap(dpi=72)
