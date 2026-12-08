@@ -77,8 +77,9 @@ set_sqlite_connection("my_data.sqlite")
 Set the connection at the top of `app.py`, right after the imports, before you create any
 modules. Then the connection is ready before any module needs it.
 
-The connection is always set in Python. This is also true when you use an app config
-(a YAML file).
+The connection is always set in the app file (`app.py`), never in the app config
+(`base.yaml`). See
+[How YAML and Python fit together](getting_started.md#how-yaml-and-python-fit-together).
 
 ## Step 2: Read data with `get_connection`
 
@@ -120,7 +121,7 @@ Follow these rules:
 
 ## Step 3: Use the connection in your app
 
-Here is the app from step 5 of the getting started guide, changed to read the data from a
+Here is the app from step 4 of the getting started guide, changed to read the data from a
 table instead of from a DataFrame in the code. Change the table name `omsetning` and the
 column names to match your own data.
 
@@ -143,7 +144,7 @@ from ssb_dash_framework import set_parquedit_connection
 set_parquedit_connection()
 
 # 2. Read the app config. It sets up the app and the variable selector.
-config_path = Path(__file__).parent / "app.yaml"
+config_path = Path(__file__).parent / "base.yaml"
 config = AppConfig(**config_parser_yaml(str(config_path)))
 app, tab_list, window_list = build_app_from_config(config)
 
@@ -165,7 +166,7 @@ def turnover_over_time(orgnr: str) -> go.Figure:
     return px.line(selected, x="aar", y="omsetning", title=f"Turnover for {orgnr}")
 
 
-# 4. Add modules in Python.
+# 4. Add modules.
 tab_list.append(
     FigureDisplay(
         label="Turnover per unit",
@@ -266,5 +267,6 @@ with get_connection() as conn:
 
 ## Next steps
 
+- [Show your own figures and tables with building blocks](building_blocks.md)
 - [Edit a parquet file with the ParquetEditor](parqueteditor.md)
 - [Edit form data with the DataEditor](dataeditor.md)

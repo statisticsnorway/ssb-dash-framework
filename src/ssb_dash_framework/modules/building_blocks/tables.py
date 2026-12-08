@@ -3,8 +3,8 @@ import os
 import zoneinfo
 from collections.abc import Callable
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
-from typing import Callable, Any, Optional, Union
+from typing import Any
+
 import dash_ag_grid as dag
 import pandas as pd
 from dash import callback
@@ -12,24 +12,30 @@ from dash import html
 from dash.dependencies import Input
 from dash.dependencies import Output
 from dash.exceptions import PreventUpdate
+from pydantic import BaseModel
+from pydantic import ConfigDict
 
-from ...utils import ModuleBase
 from ...setup.variableselector import VariableSelector
+from ...utils import ModuleBase
 from ...utils.alert_handler import AlertHandler
 
 logger = logging.getLogger(__name__)
 
+
 class EditingTableConfig(BaseModel):
+    """Validation model for the arguments of EditingTable."""
+
     label: str
     inputs: list[str]
     states: list[str]
     get_data_func: Callable[..., Any]
-    update_table_func: Optional[Callable[..., Any]] = None
-    output: Union[str, list[str], None] = None
-    output_varselector_name: Union[str, list[str], None] = None
-    number_format: Optional[str] = None
+    update_table_func: Callable[..., Any] | None = None
+    output: str | list[str] | None = None
+    output_varselector_name: str | list[str] | None = None
+    number_format: str | None = None
 
     model_config = ConfigDict(arbitrary_types_allowed=True, extra="allow")
+
 
 class EditingTable(ModuleBase):
     """A reusable and flexible Dash component for editing tabular data.
@@ -42,8 +48,8 @@ class EditingTable(ModuleBase):
         self,
         label: str,
         inputs: list[str],
-        states: list[str],
-        get_data_func: Callable[..., Any],
+        states: list[str] | None = None,
+        get_data_func: Callable[..., Any] | None = None,
         update_table_func: Callable[..., Any] | None = None,
         output: str | list[str] | None = None,
         output_varselector_name: str | list[str] | None = None,
@@ -55,17 +61,28 @@ class EditingTable(ModuleBase):
         Args:
             label: The label for the tab or component, used for display purposes.
             inputs: A list of input variable names that will trigger callbacks.
-            states: A list of state variable names used that will not trigger callbacks, but can be provided as args.
-            get_data_func: A function that returns a pandas dataframe.
+            states: A list of state variable names used that will not trigger callbacks, but can be provided as args. Defaults to no states.
+            get_data_func: Required. A function that returns a pandas dataframe.
             update_table_func: A function for updating data based on edits in the AgGrid.
                 Note, the update_table_func is provided with the dict from cellValueChanged[0] from the Dash AgGrid in addition the inputs and states values.
             output: Identifier for the table, used for callbacks. Defaults to None.
             output_varselector_name: Identifier for the variable selector. If list, make sure it is in the same order as output. Defaults to None.
                 If `output` is provided but `output_varselector_name` is not, it will default to the value of `output`.
-            number_format: A d3 format string for formatting numeric values in the table. Defaults to None.
+            number_format: A JavaScript expression used as the AgGrid valueFormatter for numeric columns, with the cell value available as `params.value`. Defaults to None.
                 If None, it will default to "d3.format(',.1f')(params.value).replace(/,/g, ' ')".
             **kwargs: Additional keyword arguments for the Dash AgGrid component.
+                `as_type` and `window_scrollable` are passed on to `ModuleBase` instead.
+
+        Raises:
+            TypeError: If `get_data_func` is not provided.
         """
+        if get_data_func is None:
+            raise TypeError("EditingTable requires a 'get_data_func'.")
+        module_kwargs = {
+            key: kwargs.pop(key)
+            for key in ("as_type", "window_scrollable")
+            if key in kwargs
+        }
         self.kwargs = kwargs
 
         self.icon = "📒"
@@ -80,14 +97,14 @@ class EditingTable(ModuleBase):
             self.number_format = number_format
 
         self.inputs = inputs
-        self.states = states
+        self.states = states if states is not None else []
         self.get_data = get_data_func
         self.update_table_func = update_table_func
 
         self._is_valid()
         self.tz = zoneinfo.ZoneInfo("Europe/Oslo")
 
-        super().__init__(**kwargs)
+        super().__init__(**module_kwargs)
 
     def _is_valid(self) -> None:
         """Validate the component's configuration."""
@@ -156,7 +173,6 @@ class EditingTable(ModuleBase):
             dynamic_states.append(VariableSelector.get_input(_input))
         for _state in self.states:
             dynamic_states.append(VariableSelector.get_state(_state))
-
 
         @callback(  # type: ignore[misc]
             Output(f"{self.module_number}-tabelleditering-table1", "rowData"),
@@ -246,12 +262,14 @@ class EditingTable(ModuleBase):
                         logger.debug("Raised PreventUpdate")
                         raise PreventUpdate
                     output = clickdata["value"]
-                    if not isinstance(output, str):
+                    if output is None or output == "" or isinstance(output, bool):
                         logger.debug(
-                            f"{output} is not a string, is type {type(output)}"
+                            f"{output} can not be transferred, is type {type(output)}"
                         )
                         logger.debug("Raised PreventUpdate")
                         raise PreventUpdate
+                    if not isinstance(output, str):
+                        output = str(output)
                     logger.debug(f"Transfering {output} to {output_varselector_name}")
                     return output
 
@@ -277,9 +295,7 @@ class EditingTable(ModuleBase):
             edited: list[dict[str, Any]],
             *dynamic_states: Any,
         ) -> None:
-            logger.debug(
-                f"Args:\nedited: {edited}\ndynamic_states: {dynamic_states}"
-            )
+            logger.debug(f"Args:\nedited: {edited}\ndynamic_states: {dynamic_states}")
             if not edited:
                 raise PreventUpdate
             edit = edited[0]
@@ -295,10 +311,15 @@ class EditingTable(ModuleBase):
                 logger.info("Running update_table_func")
                 try:
                     self.update_table_func(edit, *dynamic_states)
-                    AlertHandler.error(f"{variable} oppdatert fra {old_value} til {new_value}")
-                        
+                    AlertHandler.success(
+                        f"{variable} oppdatert fra {old_value} til {new_value}",
+                        ephemeral=True,
+                    )
+
                 except Exception:
                     logger.error("Error updating table", exc_info=True)
-                    AlertHandler.error(f"Oppdatering av {variable} fra {old_value} til {new_value} feilet!")
+                    AlertHandler.error(
+                        f"Oppdatering av {variable} fra {old_value} til {new_value} feilet!"
+                    )
 
             logger.debug("Finished update")

@@ -43,7 +43,7 @@ In this guide we use the file from the example app:
 
 Make a folder for your app, with two files.
 
-`app.yaml`:
+`base.yaml`:
 
 ```yaml
 app_settings:
@@ -75,7 +75,7 @@ from ssb_dash_framework import config_parser_yaml
 from ssb_dash_framework import main_layout
 
 # 1. Read the app config. It sets up the app, the variable selector and the modules.
-config_path = Path(__file__).parent / "app.yaml"
+config_path = Path(__file__).parent / "base.yaml"
 config = AppConfig(**config_parser_yaml(str(config_path)))
 app, tab_list, window_list = build_app_from_config(config)
 
@@ -110,18 +110,8 @@ Run the app as in the getting started guide. You should see a tab with a pencil 
 the name of your file. The tab shows your data in a table. You can sort and filter every
 column.
 
-The same module in Python looks like this. Put it in `tab_list`:
-
-```python
-tab_list.append(
-    ParquetEditor(
-        statistics_name="Demo",
-        data_period="2024",
-        data_source="/buckets/produkt/editering-eksempel/inndata/test_p2024_v1.parquet",
-        id_vars=["aar", "orgnr"],
-    )
-)
-```
+In this guide the ParquetEditor is in `base.yaml`. You can also add it in `app.py`. See
+[How YAML and Python fit together](getting_started.md#how-yaml-and-python-fit-together).
 
 ## Step 2: Edit a value
 
@@ -153,7 +143,7 @@ Each line in the change log is one change. It has the old and the new value, whi
 
 ## Step 3: See all changes
 
-Add a **ParquetEditorChangelog** to see all changes. Add it under `tabs` in `app.yaml`,
+Add a **ParquetEditorChangelog** to see all changes. Add it under `tabs` in `base.yaml`,
 after the ParquetEditor:
 
 ```yaml
@@ -172,7 +162,7 @@ as text: the column, the unit, the old and new value, who made the change and th
 The ParquetEditor can **write** to the variable selector. Then other modules can react to
 the row you click on.
 
-Add `output` to the ParquetEditor in `app.yaml`:
+Add `output` to the ParquetEditor in `base.yaml`:
 
 ```yaml
     - type: ParquetEditor
@@ -205,8 +195,9 @@ Before the first change there is no change log. Then you read the file directly 
 `pd.read_parquet`. `get_log_path` gives you the path to the change log, so you can check
 if it exists.
 
-In this step you add a figure in Python. Keep `app.yaml` from step 4, and replace the code
-in `app.py` with this:
+In this step you add a figure with a `FigureDisplay`. It is a **building block** that gets
+its figure from a Python function, so you add it in `app.py`. Keep `base.yaml` from
+step 4, and replace the code in `app.py` with this:
 
 ```python
 import os
@@ -227,7 +218,7 @@ from ssb_dash_framework import main_layout
 DATA_SOURCE = "/buckets/produkt/editering-eksempel/inndata/test_p2024_v1.parquet"
 
 # 1. Read the app config. It sets up the app, the variable selector and the modules.
-config_path = Path(__file__).parent / "app.yaml"
+config_path = Path(__file__).parent / "base.yaml"
 config = AppConfig(**config_parser_yaml(str(config_path)))
 app, tab_list, window_list = build_app_from_config(config)
 

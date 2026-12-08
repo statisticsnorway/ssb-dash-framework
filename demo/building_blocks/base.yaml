@@ -1,0 +1,11 @@
+# App config for the building blocks guide: docs/guides/building_blocks.md
+app_settings:
+  port: 8070
+  stylesheet: lumen
+  logging_level: info
+  variableselector:
+    refnr: refnr
+    ident: ident
+    time_units:
+      name: periode
+      frequency: month
