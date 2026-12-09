@@ -1081,7 +1081,7 @@ ssb-glossary
   line-height: inherit;
   padding: 0;
   text-align: left;
-  background-image: linear-gradient(to right, #b6e8b8 50%, #fff 50%);
+  background-image: linear-gradient(to right, #b6e8b8 50%, transparent 50%);
   background-position: right bottom;
   background-repeat: no-repeat;
   background-size: 200% 100%;
@@ -3094,6 +3094,32 @@ REMOVE BOOTSTRAP ROUNDING
 }
 
 /* =========================
+   GLOSSARY
+   ========================= */
+
+.dark-mode .ssb-glossary .glossary-button {
+  color: var(--ssb-dark-text);
+}
+
+.dark-mode .ssb-glossary .glossary-button .glossary-text-wrap {
+  border-bottom-color: var(--ssb-dark-green-light, #b6e8b8);
+}
+
+.dark-mode .ssb-glossary .glossary-button .glossary-logo {
+  color: var(--ssb-dark-green-light, #b6e8b8);
+}
+
+.dark-mode .ssb-glossary .glossary-button:hover,
+.dark-mode .ssb-glossary .glossary-button:focus {
+  color: #162327 !important;
+}
+
+.dark-mode .ssb-glossary .glossary-button:hover .glossary-logo,
+.dark-mode .ssb-glossary .glossary-button:focus .glossary-logo {
+  color: #162327 !important;
+}
+
+/* =========================
    DROPDOWN
    ========================= */
 
@@ -4754,6 +4780,8 @@ so replicate it here using darkly's own CSS variables.
     display: flex !important;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    height: 100%;
 }
 
 

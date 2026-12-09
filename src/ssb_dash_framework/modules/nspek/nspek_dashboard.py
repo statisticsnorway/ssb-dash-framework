@@ -938,7 +938,6 @@ class NspekDashboard(ModuleBase):
         glossary_text: str | None = None,
     ) -> html.Div:
         """Create a desktop window containing KPI information and an AG Grid."""
-
         refresh_button_id = f"{grid_id}-refresh"
         count_id = f"{grid_id}-count"
 
@@ -1021,8 +1020,9 @@ class NspekDashboard(ModuleBase):
                                             "sortable": True,
                                             "filter": True,
                                             "resizable": True,
+                                            "flex": 1,
                                         },
-                                        columnSize="sizeToFit",
+                                        columnSize="responsiveSizeToFit",
                                         rowModelType="infinite",
                                         dashGridOptions={
                                             "animateRows": False,
@@ -1070,7 +1070,6 @@ class NspekDashboard(ModuleBase):
 
     def create_construct_window(self):
         """Create desktop window for sequence construction."""
-
         return create_desktop_window(
             module_id="nspek-dashboard-construct",
             title="Konstruer sekvens",
@@ -1831,7 +1830,6 @@ class NspekDashboard(ModuleBase):
 
     def extra_desktop_windows(self):
         """Create desktop windows for the KPI cards."""
-
         return [
             *[
                 self.create_kpi_window(
