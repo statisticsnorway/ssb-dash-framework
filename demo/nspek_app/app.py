@@ -2,7 +2,6 @@ import os
 import tempfile
 from pathlib import Path
 
-#from ssb_dash_framework import Aarsregnskap
 from ssb_dash_framework import Naeringsspesifikasjon
 from ssb_dash_framework import NspekControls
 from ssb_dash_framework import NspekControlView
@@ -56,11 +55,11 @@ tab_list = []
 
 tab_list.extend(
     [
+        NspekDashboard(time_units=perioder),
         NspekControlView(
             time_units=perioder,
             control_class=NspekControls,
         ),
-        #Aarsregnskap(),
     ]
 )
 
@@ -72,7 +71,6 @@ window_list.extend(
             time_units=perioder,
             db_user=None,  # Not needed since we are using sqlite connection
         ),
-        NspekDashboard(time_units=perioder),
     ]
 )
 
