@@ -10,11 +10,16 @@ from ssb_dash_framework import get_connection
 from ssb_dash_framework import main_layout
 from ssb_dash_framework import set_sqlite_connection
 from ssb_dash_framework_testdata.altinn import build_db
+from ssb_dash_framework_testdata.altinn import seed_altinn
 
 # This demo runs on the bundled Altinn testdata instead of a real database.
 # set_sqlite_connection() opens a new connection per query, so the testdata has
-# to live in a file rather than in ":memory:". The file is rebuilt on every run
-# because the .sql testdata files are plain INSERTs and would otherwise stack up.
+# to live in a file rather than in ":memory:". The .sql testdata files are
+# generated first, and the database file is rebuilt on every run because the
+# .sql files are plain INSERTs and would otherwise stack up.
+seed_altinn.generate(
+    extra_units=0
+)  # writes the .sql files to altinn/data (fixed seed, so identical every run)
 db_path = Path(tempfile.gettempdir()) / "ssb_dash_framework_altinn_demo.sqlite"
 db_path.unlink(missing_ok=True)
 build_db.seed_sqlite(db_path)
@@ -61,9 +66,9 @@ app.layout = main_layout(
     tab_list=tab_list,
     default_values={
         "periode": "2026",
-        "ident": "ATF2134661",
+        "ident": "ATF2134660",
         "altinnskjema": "RA-0745",
-        "refnr": "b250f49e78cb",
+        "refnr": "223099e0de86",
     },
 )
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 # in: https://github.com/statisticsnorway/kvakk-git-tools
 # It contains three sections: SSB specific ignores, GitHub's Python-ignore
 # template and GitHub's R-ignore template.
-
+src/ssb_dash_framework_testdata/**/data/**
 *.sqlite
 
 # The section below contains SSB specific ignores, not included in the Python-
