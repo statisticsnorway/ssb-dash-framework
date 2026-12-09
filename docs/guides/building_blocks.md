@@ -28,6 +28,7 @@ You will learn:
 - how a figure writes to the variable selector with `output` and `clickdata_func`
 - how to show, edit and save a table with an `EditingTable`
 - how to put building blocks together with `Canvas` and `MultiModule`
+- how to put any module, like the DataEditor, in a Canvas with `module_layout`
 
 ## Before you start
 
@@ -474,12 +475,102 @@ and the line chart shows that unit.
 - The Canvas itself does nothing more than show the layout. The modules in it still talk
   to each other through the variable selector.
 
-## Step 7: Switch between modules with `MultiModule`
+## Step 7: Add any module to a Canvas with `module_layout`
+
+A Canvas is not only for building blocks. Every module has its layout in `module_layout`,
+so you can put any module in a Canvas. In this step, you add a
+[DataEditor](dataeditor.md) to the right of the table, to edit one form at a time.
+
+The DataEditor needs the form name in a variable selector field called `altinnskjema`.
+Add it to the `variableselector` block in `base.yaml`:
+
+```yaml
+    grouping_variables:
+      - altinnskjema
+```
+
+Add `DataEditor`, `DataEditorSidebarComment`, `DataEditorSidebarEditingStatus`,
+`DataViewCustom`, `EditorSettings` and `StandardDataHandler` to the imports. Then make the
+DataEditor before the Canvas from step 6:
+
+```python
+data_editor = DataEditor(
+    settings=EditorSettings(
+        starting_table="skjemadata",
+        form_data_table="skjemadata",
+        form_list=[FORM],
+        period_col="iso_periode",
+        ident_col="ident",
+        refnr_col="refnr",
+        form_name_col="skjema",
+        field_name_col="feltsti",
+        field_value_col="verdi",
+    ),
+    data_handler=StandardDataHandler(),
+    sidebar=[DataEditorSidebarEditingStatus(), DataEditorSidebarComment()],
+    dataview=[
+        DataViewCustom(
+            applies_to_forms=[FORM],
+            layout=[
+                {
+                    "type": "microlayout",
+                    "inputs": ["refnr", "periode"],
+                    "layout": [
+                        {
+                            "type": "input",
+                            "label": "Antall ansatte",
+                            "variable": "/antallAnsatte",
+                        },
+                        {
+                            "type": "input",
+                            "label": "Omsetning forrige periode",
+                            "variable": "/omsForrigePerPrefill",
+                        },
+                        {
+                            "type": "input",
+                            "label": "Omsetning i perioden (kr)",
+                            "variable": "/omsVirksomhetPerioden",
+                        },
+                    ],
+                }
+            ],
+        )
+    ],
+)
+```
+
+In the Canvas, replace the line with `table.module_layout` with a row that has the table
+and the DataEditor next to each other:
+
+```python
+                dbc.Row(
+                    [
+                        dbc.Col(table.module_layout),
+                        dbc.Col(
+                            data_editor.module_layout,
+                            style={"height": "100%", "overflowY": "auto"},
+                        ),
+                    ],
+                    style={"height": "45vh"},
+                ),
+```
+
+Restart the app. Click on an `ident` cell in the table, and the DataEditor shows the form
+for that unit. You can edit the values, set the editing status and write a comment.
+
+- The same works for any module: make it, and put its `module_layout` where you want it in
+  the layout.
+- `overflowY: auto` adds a scrollbar if the module is taller than the space it gets.
+- The DataEditor shows the form in the `refnr` field. To show a form when the app starts,
+  add `altinnskjema` and `refnr` to `default_values` in `main_layout`.
+- See [Edit form data with the DataEditor](dataeditor.md) for all DataEditor settings.
+
+## Step 8: Switch between modules with `MultiModule`
 
 A `MultiModule` shows one module at a time, with a dropdown at the top to choose which one.
 It saves space, when you have several modules you look at now and then.
 
-Add this under the code from step 6:
+Add this under the code from step 6 and 7:
 
 ```python
 def turnover_distribution(periode: str) -> go.Figure:

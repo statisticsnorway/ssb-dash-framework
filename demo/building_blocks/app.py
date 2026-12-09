@@ -15,9 +15,15 @@ from dash import html
 
 from ssb_dash_framework import AppConfig
 from ssb_dash_framework import Canvas
+from ssb_dash_framework import DataEditor
+from ssb_dash_framework import DataEditorSidebarComment
+from ssb_dash_framework import DataEditorSidebarEditingStatus
+from ssb_dash_framework import DataViewCustom
 from ssb_dash_framework import EditingTable
+from ssb_dash_framework import EditorSettings
 from ssb_dash_framework import FigureDisplay
 from ssb_dash_framework import MultiModule
+from ssb_dash_framework import StandardDataHandler
 from ssb_dash_framework import build_app_from_config
 from ssb_dash_framework import config_parser_yaml
 from ssb_dash_framework import get_connection
@@ -148,6 +154,50 @@ table = EditingTable(
     number_format="d3.format(',.0f')(params.value).replace(/,/g, ' ')",
 )
 
+data_editor = DataEditor(
+    settings=EditorSettings(
+        starting_table="skjemadata",
+        form_data_table="skjemadata",
+        form_list=[FORM],
+        period_col="iso_periode",
+        ident_col="ident",
+        refnr_col="refnr",
+        form_name_col="skjema",
+        field_name_col="feltsti",
+        field_value_col="verdi",
+    ),
+    data_handler=StandardDataHandler(),
+    sidebar=[DataEditorSidebarEditingStatus(), DataEditorSidebarComment()],
+    dataview=[
+        DataViewCustom(
+            applies_to_forms=[FORM],
+            layout=[
+                {
+                    "type": "microlayout",
+                    "inputs": ["refnr", "periode"],
+                    "layout": [
+                        {
+                            "type": "input",
+                            "label": "Antall ansatte",
+                            "variable": "/antallAnsatte",
+                        },
+                        {
+                            "type": "input",
+                            "label": "Omsetning forrige periode",
+                            "variable": "/omsForrigePerPrefill",
+                        },
+                        {
+                            "type": "input",
+                            "label": "Omsetning i perioden (kr)",
+                            "variable": "/omsVirksomhetPerioden",
+                        },
+                    ],
+                }
+            ],
+        )
+    ],
+)
+
 tab_list.append(
     Canvas(
         label="Overview",
@@ -160,7 +210,16 @@ tab_list.append(
                     ],
                     style={"height": "45vh"},
                 ),
-                html.Div(table.module_layout, style={"height": "45vh"}),
+                dbc.Row(
+                    [
+                        dbc.Col(table.module_layout),
+                        dbc.Col(
+                            data_editor.module_layout,
+                            style={"height": "100%", "overflowY": "auto"},
+                        ),
+                    ],
+                    style={"height": "45vh"},
+                ),
             ]
         ),
     )
@@ -204,11 +263,22 @@ window_list.append(
 )
 
 
-# 6. Build the layout.
+# 6. Build the layout. The DataEditor opens the form with the default refnr.
+DEFAULT_PERIODE = "2026-06"
+DEFAULT_IDENT = "12222222"
+default_refnr = read_form_data(periode=DEFAULT_PERIODE, ident=DEFAULT_IDENT)[
+    "refnr"
+].iloc[0]
+
 app.layout = main_layout(
     window_list=window_list,
     tab_list=tab_list,
-    default_values={"periode": "2026-06", "ident": "12222222"},
+    default_values={
+        "periode": DEFAULT_PERIODE,
+        "ident": DEFAULT_IDENT,
+        "altinnskjema": FORM,
+        "refnr": default_refnr,
+    },
 )
 
 # 7. Start the app.

@@ -9,3 +9,6 @@ app_settings:
     time_units:
       name: periode
       frequency: month
+    # The DataEditor needs the form name in a field called exactly altinnskjema.
+    grouping_variables:
+      - altinnskjema
