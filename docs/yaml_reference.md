@@ -1,7 +1,10 @@
 # YAML configuration reference
 
-An app can be configured with a yaml file instead of Python code. This page lists
-every class that can be created from yaml, and which arguments each class accepts.
+YAML can be used to configure parts of the app: the app settings, the variable
+selector and many of the modules. This page lists every class that can be created from
+yaml, and which arguments each class accepts. See
+[How YAML and Python fit together](guides/getting_started.md#how-yaml-and-python-fit-together)
+for how the yaml file and the Python file of an app work together.
 
 ## Key concepts
 
@@ -224,12 +227,12 @@ A reusable and flexible Dash component for editing tabular data.
 | --- | --- | --- | --- |
 | `label` | `str` | required | The label for the tab or component, used for display purposes. |
 | `inputs` | `list[str]` | required | A list of input variable names that will trigger callbacks. |
-| `states` | `list[str]` | required | A list of state variable names used that will not trigger callbacks, but can be provided as args. |
-| `get_data_func` | `Callable[..., Any]` | required | A function that returns a pandas dataframe. |
+| `states` | `list[str] \| None` | `None` | A list of state variable names used that will not trigger callbacks, but can be provided as args. Defaults to no states. |
+| `get_data_func` | `Callable[..., Any] \| None` | `None` | Required. A function that returns a pandas dataframe. |
 | `update_table_func` | `Callable[..., Any] \| None` | `None` | A function for updating data based on edits in the AgGrid. Note, the update_table_func is provided with the dict from cellValueChanged[0] from the Dash AgGrid in addition the inputs and states values. |
 | `output` | `str \| list[str] \| None` | `None` | Identifier for the table, used for callbacks. Defaults to None. |
 | `output_varselector_name` | `str \| list[str] \| None` | `None` | Identifier for the variable selector. If list, make sure it is in the same order as output. Defaults to None. If `output` is provided but `output_varselector_name` is not, it will default to the value of `output`. |
-| `number_format` | `str \| None` | `None` | A d3 format string for formatting numeric values in the table. Defaults to None. If None, it will default to "d3.format(',.1f')(params.value).replace(/,/g, ' ')". |
+| `number_format` | `str \| None` | `None` | A JavaScript expression used as the AgGrid valueFormatter for numeric columns, with the cell value available as `params.value`. Defaults to None. If None, it will default to "d3.format(',.1f')(params.value).replace(/,/g, ' ')". |
 
 Additional keyword arguments are accepted.
 
@@ -237,8 +240,6 @@ Additional keyword arguments are accepted.
 - type: EditingTable
   label: <label>
   inputs: <inputs>
-  states: <states>
-  get_data_func: <get_data_func>
 ```
 
 ## AltinnFormParqueditHandler

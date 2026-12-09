@@ -8,11 +8,11 @@ have done this one.
 
 You will learn:
 
-- what an **app skeleton** is, and how to write one in Python
+- what an **app skeleton** is: an **app config** (a YAML file) and an **app file** (a
+  Python file)
 - what the **variable selector** is, and how modules use it
 - how to add a **module** as a **tab** or as a **window**
-- how to write the same app with an **app config** (a YAML file)
-- how to combine YAML and Python, which is the approach we recommend
+- how YAML and Python fit together
 - how your app connects to your own data
 
 Words in **bold** are explained in the [glossary](../../GLOSSARY.md).
@@ -62,48 +62,53 @@ You can see all earlier messages if you click *App-logg* in the sidebar.
 Every app made with this package has the same areas. These shared parts are called the
 **core components**.
 
-## Step 1: The app skeleton in Python
+## Step 1: The app skeleton
 
 An **app skeleton** is the smallest app that works. It has the core components, but no
-modules yet.
+modules yet. It is made of two files:
 
-Make a file called `app.py` in your app folder, and paste this code into it:
+- `base.yaml`, the **app config**. It holds the settings for the app and for the variable
+  selector.
+- `app.py`, the **app file**. It reads the app config, builds the app and starts it.
+
+Make a file called `base.yaml` in your app folder:
+
+```yaml
+app_settings:
+  port: 8070
+  stylesheet: lumen
+  logging_level: info
+  variableselector:
+    ident: orgnr
+    time_units:
+      name: aar
+      frequency: year
+```
+
+Then make a file called `app.py` in the same folder:
 
 ```python
 import os
+from pathlib import Path
 
-from ssb_dash_framework import VariableSelectorConfig
-from ssb_dash_framework import app_setup
+from ssb_dash_framework import AppConfig
+from ssb_dash_framework import build_app_from_config
+from ssb_dash_framework import config_parser_yaml
 from ssb_dash_framework import main_layout
 
-port = 8070
+# 1. Read the app config. It sets up the app and the variable selector.
+config_path = Path(__file__).parent / "base.yaml"
+config = AppConfig(**config_parser_yaml(str(config_path)))
+app, tab_list, window_list = build_app_from_config(config)
 
-# Find the address prefix that Jupyter uses on Dapla. Outside Dapla it is empty.
-service_prefix = (
-    os.getenv("DAPLA_ENVIRONMENT") and os.getenv("JUPYTERHUB_SERVICE_PREFIX", "/")
-) or ""
-
-# 1. Set up the variable selector.
-VariableSelectorConfig(
-    ident="orgnr",
-    time_units={"name": "aar", "frequency": "year"},
-)
-
-# 2. Set up the app.
-app = app_setup(port=port, service_prefix=service_prefix, stylesheet="lumen")
-
-# 3. Make the lists for the modules. They are empty for now.
-tab_list = []
-window_list = []
-
-# 4. Build the layout.
+# 2. Build the layout.
 app.layout = main_layout(window_list=window_list, tab_list=tab_list)
 
-# 5. Start the app.
+# 3. Start the app.
 if __name__ == "__main__":
     app.run(
         debug=False,
-        port=port,
+        port=config.app_settings.port,
         jupyter_server_url=os.getenv("JUPYTERHUB_HTTP_REFERER", None),
         jupyter_mode="tab",
         threaded=False,
@@ -112,15 +117,19 @@ if __name__ == "__main__":
 
 This is what each part does:
 
-1. `VariableSelectorConfig(...)` sets up the variable selector. You do not need to save it
-   in a variable. Creating it is enough. Step 2 explains the settings.
-2. `app_setup(...)` creates the app. It sets the port, the address prefix and the look of
-   the app (`stylesheet`). The address prefix is needed for the app to work through
-   Jupyter on Dapla.
-3. `tab_list` and `window_list` hold your modules. Modules in `tab_list` become tabs.
-   Modules in `window_list` become windows.
-4. `main_layout(...)` puts the core components and your modules together into one page.
-5. `app.run(...)` starts the app.
+1. `config_parser_yaml` reads `base.yaml`, and `AppConfig` checks that the content is
+   valid. `build_app_from_config` sets up the variable selector and creates the app. It
+   gives you the app and two lists for the modules: `tab_list` and `window_list`. Modules
+   in `tab_list` become tabs. Modules in `window_list` become windows. The lists are empty
+   for now.
+2. `main_layout(...)` puts the core components and your modules together into one page.
+3. `app.run(...)` starts the app.
+
+The app finds the address prefix that Jupyter uses on Dapla by itself, so the app works
+through Jupyter without any extra settings.
+
+> **Note:** In a notebook, `__file__` does not exist. Write the path to the file instead,
+> relative to the folder of the notebook, for example `config_parser_yaml("base.yaml")`.
 
 ### Run the app
 
@@ -163,59 +172,54 @@ these shared values.
 This is the only way modules talk to each other. Because of this you can add or remove
 any module without breaking the others.
 
-Each setting in `VariableSelectorConfig` creates a field in the panel. The value you
-give is the name of the field. Modules use this name to find the field.
+Each setting in the `variableselector` block in `base.yaml` creates a field in the panel.
+The value you give is the name of the field. Modules use this name to find the field.
 
 | Setting | What it is | Example |
 | --- | --- | --- |
-| `ident` | The main identifier of a unit. | `ident="orgnr"` |
-| `refnr` | An identifier for one observation, for example one submitted form. | `refnr="refnr"` |
-| `time_units` | The time period. `name` is the field name. `frequency` is one of `year`, `half-year`, `quarter`, `month`, `week` or `day`. | `time_units={"name": "aar", "frequency": "year"}` |
-| `secondary_idents` | More identifiers, if you need them. | `secondary_idents=["bedrift"]` |
-| `grouping_variables` | Other values that modules can share, for example a form name. | `grouping_variables=["skjema"]` |
+| `ident` | The main identifier of a unit. | `ident: orgnr` |
+| `refnr` | An identifier for one observation, for example one submitted form. | `refnr: refnr` |
+| `time_units` | The time period. `name` is the field name. `frequency` is one of `year`, `half-year`, `quarter`, `month`, `week` or `day`. | `time_units: {name: aar, frequency: year}` |
+| `secondary_idents` | More identifiers, if you need them. | `secondary_idents: [bedrift]` |
+| `grouping_variables` | Other values that modules can share, for example a form name. | `grouping_variables: [skjema]` |
 
 All settings are optional. Only add what the modules in your app need. The guide for each
 module tells you which settings it needs.
 
-> **Important:** In Python, `VariableSelectorConfig(...)` must come before you create any modules. The
-> modules look up their fields when they are created.
+> **Important:** `build_app_from_config(...)` sets up the variable selector. Add your
+> modules in Python after this line. The modules look up their fields when they are
+> created.
 
 ## Step 3: Add a module
 
 A **module** is a piece of the app that does one job, such as showing a table or a
 figure. In this step you add a `FigureDisplay`. It shows a figure made with Plotly.
 
-Replace the code in `app.py` with this:
+`FigureDisplay` is a **building block**: it gets its figure from a Python function that you
+write. Because of this, you add it in `app.py`, not in `base.yaml`.
+
+Keep `base.yaml` from step 1. Replace the code in `app.py` with this:
 
 ```python
 import os
+from pathlib import Path
 
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 
+from ssb_dash_framework import AppConfig
 from ssb_dash_framework import FigureDisplay
-from ssb_dash_framework import VariableSelectorConfig
-from ssb_dash_framework import app_setup
+from ssb_dash_framework import build_app_from_config
+from ssb_dash_framework import config_parser_yaml
 from ssb_dash_framework import main_layout
 
-port = 8070
+# 1. Read the app config. It sets up the app and the variable selector.
+config_path = Path(__file__).parent / "base.yaml"
+config = AppConfig(**config_parser_yaml(str(config_path)))
+app, tab_list, window_list = build_app_from_config(config)
 
-# Find the address prefix that Jupyter uses on Dapla. Outside Dapla it is empty.
-service_prefix = (
-    os.getenv("DAPLA_ENVIRONMENT") and os.getenv("JUPYTERHUB_SERVICE_PREFIX", "/")
-) or ""
-
-# 1. Set up the variable selector.
-VariableSelectorConfig(
-    ident="orgnr",
-    time_units={"name": "aar", "frequency": "year"},
-)
-
-# 2. Set up the app.
-app = app_setup(port=port, service_prefix=service_prefix, stylesheet="lumen")
-
-# 3. Some example data. In your own app you would read your own data, preferably using get_connection() as explained...
+# 2. Some example data. In your own app you read your own data, see "Use your own data".
 data = pd.DataFrame(
     {
         "aar": ["2024", "2024", "2024", "2025", "2025", "2025"],
@@ -225,17 +229,14 @@ data = pd.DataFrame(
 )
 
 
-# 4. A function that makes the figure.
+# 3. A function that makes the figure.
 def turnover_per_unit(aar: str) -> go.Figure:
     """Bar chart with the turnover of every unit in the selected year."""
     selected = data[data["aar"] == aar]
     return px.bar(selected, x="orgnr", y="omsetning", title=f"Turnover in {aar}")
 
 
-# 5. Make the lists for the modules, and add a module.
-tab_list = []
-window_list = []
-
+# 4. Add a module.
 tab_list.append(
     FigureDisplay(
         label="Turnover per unit",
@@ -244,18 +245,18 @@ tab_list.append(
     )
 )
 
-# 6. Build the layout.
+# 5. Build the layout.
 app.layout = main_layout(
     window_list=window_list,
     tab_list=tab_list,
     default_values={"aar": "2025"},
 )
 
-# 7. Start the app.
+# 6. Start the app.
 if __name__ == "__main__":
     app.run(
         debug=False,
-        port=port,
+        port=config.app_settings.port,
         jupyter_server_url=os.getenv("JUPYTERHUB_HTTP_REFERER", None),
         jupyter_mode="tab",
         threaded=False,
@@ -287,86 +288,15 @@ want to look at now and then, on top of the tab you are working in.
 
 Change it back to `tab_list.append(` before you go on.
 
-## Step 4: The app skeleton as an app config
+## Step 4: Make modules work together
 
-You can also describe an app in a YAML file. This file is called an **app config**.
+In this step the tab **writes** to the variable selector, and a new window **reads** what
+the tab wrote.
 
-Make a file called `app.yaml` in your app folder:
-
-```yaml
-app_settings:
-  port: 8070
-  stylesheet: lumen
-  logging_level: info
-  variableselector:
-    ident: orgnr
-    time_units:
-      name: aar
-      frequency: year
-```
-
-Then replace the code in `app.py` with this:
+Keep `base.yaml`. In `app.py`, replace everything from `# 3. A function that makes the
+figure.` down to `# 5. Build the layout.` with this:
 
 ```python
-from pathlib import Path
-
-from ssb_dash_framework import run_app_from_config
-
-if __name__ == "__main__":
-    run_app_from_config(str(Path(__file__).parent / "app.yaml"))
-```
-
-Restart the app. You see the same empty app skeleton as in step 1, but with much less code.
-`run_app_from_config` reads the file, sets up everything and starts the app. It also
-finds the address prefix on Dapla by itself.
-
-The YAML file has two parts:
-
-- `app_settings` has the settings for the app and for the variable selector.
-- `modules` lists the modules. It has two lists: `tabs` and `windows`. You do not need it
-  yet. You will see examples in [Python or YAML?](#python-or-yaml) below.
-
-> **Note:** In a notebook, `__file__` does not exist. Write the path to the file instead, relative
-> to the folder of the notebook, for example `run_app_from_config("app.yaml")`.
-
-## Step 5: Combine YAML and Python
-
-This is the approach we recommend. It is the most flexible:
-
-- The YAML file holds the settings and the standard modules. It is short and easy to read.
-- Python is there when you need it, for example for your own functions or your own modules.
-
-Keep `app.yaml` from step 4. Replace the code in `app.py` with this:
-
-```python
-import os
-from pathlib import Path
-
-import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
-
-from ssb_dash_framework import AppConfig
-from ssb_dash_framework import FigureDisplay
-from ssb_dash_framework import build_app_from_config
-from ssb_dash_framework import config_parser_yaml
-from ssb_dash_framework import main_layout
-
-# 1. Read the app config. It sets up the app and the variable selector.
-config_path = Path(__file__).parent / "app.yaml"
-config = AppConfig(**config_parser_yaml(str(config_path)))
-app, tab_list, window_list = build_app_from_config(config)
-
-# 2. Some example data. In your own app you would read your own data, preferably using get_connection() as explained...
-data = pd.DataFrame(
-    {
-        "aar": ["2024", "2024", "2024", "2025", "2025", "2025"],
-        "orgnr": ["111111111", "222222222", "333333333"] * 2,
-        "omsetning": [120, 80, 150, 130, 95, 140],
-    }
-)
-
-
 # 3. Functions that make the figures.
 def turnover_per_unit(aar: str) -> go.Figure:
     """Bar chart with the turnover of every unit in the selected year."""
@@ -380,7 +310,7 @@ def turnover_over_time(orgnr: str) -> go.Figure:
     return px.line(selected, x="aar", y="omsetning", title=f"Turnover for {orgnr}")
 
 
-# 4. Add modules in Python.
+# 4. Add modules.
 tab_list.append(
     FigureDisplay(
         label="Turnover per unit",
@@ -398,29 +328,20 @@ window_list.append(
         inputs=["orgnr"],
     )
 )
+```
 
-# 5. Build the layout and start the app.
+Then give `orgnr` a starting value too:
+
+```python
 app.layout = main_layout(
     window_list=window_list,
     tab_list=tab_list,
     default_values={"aar": "2025", "orgnr": "111111111"},
 )
-
-if __name__ == "__main__":
-    app.run(
-        debug=False,
-        port=config.app_settings.port,
-        jupyter_server_url=os.getenv("JUPYTERHUB_HTTP_REFERER", None),
-        jupyter_mode="tab",
-        threaded=False,
-    )
 ```
 
 What is new:
 
-- `build_app_from_config(config)` does the same as `run_app_from_config`, but it does not
-  start the app. It gives you the app and the two module lists, so you can add more
-  modules in Python. Any modules listed in the YAML file are already in the lists.
 - The tab now also **writes** to the variable selector:
   - `output="orgnr"` tells the module to write to `orgnr` when you click on the figure.
   - `clickdata_func` picks the value to write from the click. Here it is the `orgnr` of
@@ -432,11 +353,67 @@ from the sidebar. The window shows the unit you clicked on. The two modules work
 but neither of them knows about the other. They only share the value `orgnr` through the
 variable selector.
 
-> **Note:** Some arguments, like Python functions, can't be written in YAML yet. Add these modules
-> in Python for now, as in this step.
-
 This is the finished app. You can also find it in the repository, in
 [demo/getting_started](https://github.com/statisticsnorway/ssb-dash-framework/tree/main/demo/getting_started).
+
+The guide [Show your own figures and tables with building blocks](building_blocks.md) explains `inputs`,
+`output` and `clickdata_func` in more detail.
+
+## How YAML and Python fit together
+
+An app always has both files: the app config (`base.yaml`) and the app file (`app.py`).
+You choose where each module goes.
+
+We recommend this:
+
+- **In YAML:** the app settings and the variable selector. YAML is short and easy to read,
+  and it looks the same from app to app, so it is easy to share and compare.
+- **In Python:** the connection to your data, your own functions, and the modules that
+  need them. For example, the building blocks `FigureDisplay` and `EditingTable` need
+  Python functions, so they can only be added in Python.
+
+Other modules, like the ParquetEditor and the DataEditor, can be added in either file.
+
+### The same module in YAML and in Python
+
+A module in YAML is a block under `modules`. A module in Python is an object that you add
+to `tab_list` or `window_list`. These two are the same:
+
+```yaml
+modules:
+  tabs:
+    - type: ParquetEditor
+      statistics_name: Demo
+      data_period: "2024"
+      data_source: /buckets/produkt/editering-eksempel/inndata/test_p2024_v1.parquet
+      id_vars: ["aar", "orgnr"]
+```
+
+```python
+tab_list.append(
+    ParquetEditor(
+        statistics_name="Demo",
+        data_period="2024",
+        data_source="/buckets/produkt/editering-eksempel/inndata/test_p2024_v1.parquet",
+        id_vars=["aar", "orgnr"],
+    )
+)
+```
+
+The rules are:
+
+- `type` is the name of the class.
+- Every other key in the block is passed as an argument with the same name.
+- The list you put the block in decides if the module is a tab or a window: `tabs` or
+  `windows` in YAML, `tab_list` or `window_list` in Python.
+
+`build_app_from_config` creates the modules in `base.yaml` and puts them in `tab_list` and
+`window_list`. The modules you add in Python come after them.
+
+You can split a large app config into smaller files with `!include path/to/file.yaml`.
+
+For every class you can use in YAML, and all its arguments, see the
+[YAML configuration reference](../yaml_reference.md).
 
 ## Use your own data
 
@@ -472,100 +449,18 @@ There are ready-made functions for the most common places to store data:
 The guide [Connect to your data](connecting_to_data.md) explains how to use them, and how
 to use `get_connection` correctly.
 
-## Python or YAML?
-
-You can configure an app in three ways:
-
-- **Only Python**, as in step 1 to 3.
-- **Only YAML**, as in step 4.
-- **YAML and Python combined**, as in step 5. We recommend this approach.
-
-| | Good | Not so good |
-| --- | --- | --- |
-| **YAML** | Short and easy to read. Easy to share and compare between statistics. Easier to update when the package changes. If you misspell an argument, you get an error right away with a list of the valid names. You can split a large file into smaller files with `!include path/to/file.yaml`. | No help from the editor, such as autocomplete or type checks. A few modules read their YAML a little differently from their Python arguments. The guide for each module shows this. |
-| **Python** | Full flexibility. Help from the editor, such as autocomplete and type hints. | More code to write and read. Apps look more different from each other. |
-
-### How YAML matches Python
-
-The rule is simple. Every key in a YAML block is passed as an argument with the same name
-to the Python class. The examples below show the same thing written both ways.
-
-**App settings and the variable selector.** The keys in `app_settings` are the arguments
-to `app_setup()`. The `variableselector` block holds the arguments to
-`VariableSelectorConfig()`.
-
-```yaml
-app_settings:
-  port: 8070
-  stylesheet: lumen
-  variableselector:
-    ident: orgnr
-    time_units:
-      name: aar
-      frequency: year
-```
-
-```python
-VariableSelectorConfig(
-    ident="orgnr",
-    time_units={"name": "aar", "frequency": "year"},
-)
-app = app_setup(port=8070, service_prefix=service_prefix, stylesheet="lumen")
-```
-
-**A module.** `type` is the name of the class. The other keys are its arguments. The list
-you put the block in decides if the module is a tab or a window.
-
-```yaml
-modules:
-  tabs:
-    - type: ParquetEditor
-      statistics_name: Demo
-      data_period: "2024"
-      data_source: /buckets/produkt/editering-eksempel/inndata/test_p2024_v1.parquet
-      id_vars: ["aar", "orgnr"]
-```
-
-```python
-tab_list.append(
-    ParquetEditor(
-        statistics_name="Demo",
-        data_period="2024",
-        data_source="/buckets/produkt/editering-eksempel/inndata/test_p2024_v1.parquet",
-        id_vars=["aar", "orgnr"],
-    )
-)
-```
-
-**A module inside a module.** Some arguments take other classes. In YAML, you write these
-as new blocks with their own `type`. In Python, you create the objects.
-
-```yaml
-buttons:
-  - type: DataEditorHistory
-  - type: DataEditorSupportTables
-```
-
-```python
-buttons=[DataEditorHistory(), DataEditorSupportTables()]
-```
-
-For every class you can use in YAML, and all its arguments, see the
-[YAML configuration reference](../yaml_reference.md).
-
 ## Troubleshooting
 
 **The page does not open, or shows "404".**
-Check that the address ends with `proxy/8070/`, with the slash at the end. If you use only
-Python, check that you have the `service_prefix` line from step 1.
+Check that the address ends with `proxy/8070/`, with the slash at the end.
 
 **`Address already in use` when you start the app.**
 Another app already runs on port 8070. Stop it with `Ctrl+C` in its terminal, or restart
-the notebook kernel that runs it. You can also choose another port, for example `8071`.
-Then the address ends with `proxy/8071/`.
+the notebook kernel that runs it. You can also choose another port in `base.yaml`, for
+example `8071`. Then the address ends with `proxy/8071/`.
 
 **`This option title already exists`.**
-`VariableSelectorConfig` was run twice in the same Python session. This often happens in a
+The variable selector was set up twice in the same Python session. This often happens in a
 notebook. Restart the kernel.
 
 **`No module named '...' found`.**
@@ -584,5 +479,6 @@ Stop the app with `Ctrl+C` and start it again.
 Now you know how an app is built. Next:
 
 - [Connect to your data](connecting_to_data.md)
+- [Show your own figures and tables with building blocks](building_blocks.md)
 - [Edit a parquet file with the ParquetEditor](parqueteditor.md)
 - [Edit form data with the DataEditor](dataeditor.md)

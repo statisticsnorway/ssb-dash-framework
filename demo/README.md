@@ -8,6 +8,7 @@ They are functional and some can be used as a foundation for creating a custom a
 |-------|------------|
 | hello_world    | A very simple example of how to create a module. |
 | getting_started | The finished app from the [getting started guide](../docs/guides/getting_started.md). Runs anywhere, no data access needed. |
+| building_blocks | The finished app from the [building blocks guide](../docs/guides/building_blocks.md). FigureDisplay, EditingTable, Canvas and MultiModule on generated Altinn testdata. Runs anywhere, no data access needed. |
 | parqueteditor | Copy paste friendly setup for an app containing the ParquetEditor module. Runnable for SSB-employees using the "dapla-felles-developers" access. |
 | altinn_app | DataEditor with custom dataviews for two Altinn forms. Runs standalone on the bundled testdata, no database access needed. |
 
