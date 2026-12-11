@@ -1903,7 +1903,7 @@ class Naeringsspesifikasjon(ModuleBase):
     def create_dropdown_card(self, title: str, component_id: str):
         dropdown_card = html.Div(
             children=[
-                html.Label(title),
+                html.Label(title, className="input-label"),
                 dcc.Dropdown(
                     id=component_id,
                     className="ssb-dropdown",
@@ -3029,7 +3029,7 @@ class Naeringsspesifikasjon(ModuleBase):
                             ],
                             style={
                                 "position": "absolute",
-                                "top": "4px",
+                                "top": "10px",
                                 "right": "0",
                                 "zIndex": "10",
                                 "display": "flex",

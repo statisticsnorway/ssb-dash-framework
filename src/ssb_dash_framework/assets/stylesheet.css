@@ -1726,6 +1726,16 @@ Dash override for ssb-input
   line-height: 1.2;
 }
 
+.ssb-input label,
+.ssb-dropdown-card .input-label {
+  color: #162327;
+  font-family: "Roboto", sans-serif !important;
+  font-size: 14px;
+  font-weight: normal;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
 .ssb-input {
   width: 100%;
   max-width: none;
