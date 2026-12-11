@@ -1,6 +1,5 @@
 """SSB Dash Framework."""
 
-from . import experimental
 from .config import AppConfig
 from .config import AppModules
 from .config import AppSettings
@@ -138,7 +137,6 @@ __all__ = [
     "create_database",
     "create_database_engine",
     "enable_app_logging",
-    "experimental",
     "export_from_parqueteditor",
     "get_connection",
     "get_export_log_path",

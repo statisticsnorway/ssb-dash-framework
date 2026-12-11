@@ -105,7 +105,7 @@ def test_dataeditor_yaml_based():
 
 
 # @pytest.mark.skip(reason="Work in progress")
-def test_dataeditor_yaml_settings_override():
+def test_dataeditor_yaml_settings_override(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test to assert that overriding EditorSettings variable in the microlayout yaml-definition works"""
     from ssb_dash_framework import DataEditor
     from ssb_dash_framework import DataViewCustom
@@ -114,8 +114,16 @@ def test_dataeditor_yaml_settings_override():
     from ssb_dash_framework import VariableSelector
     from dash import Input
 
-    VariableSelector.get_refnr = lambda x: x  # pyright: ignore
-    VariableSelector.get_timevar = lambda x: Input("", "")  # pyright: ignore
+    monkeypatch.setattr(
+        VariableSelector,
+        "get_refnr",
+        lambda x: x,  # pyright: ignore
+    )
+    monkeypatch.setattr(
+        VariableSelector,
+        "get_timevar",
+        lambda x: Input("", ""),  # pyright: ignore
+    )
     original = EditorSettings.model_validate
 
     @classmethod
@@ -129,8 +137,10 @@ def test_dataeditor_yaml_settings_override():
             assert data["field_value_col"] == "verdi"
         return original(*args, **kwargs)
 
-    EditorSettings.model_validate = custom_validate  # pyright: ignore
-    DataEditor.module_number = 0  # Reset the count
+    monkeypatch.setattr(
+        EditorSettings, "model_validate", custom_validate  # pyright: ignore
+    )
+    monkeypatch.setattr(DataEditor, "module_number", 0)
 
     path = "tests/unittests/module_tests/dataeditor/override.yaml"
     instance = DataViewCustom.from_yaml_path(path)

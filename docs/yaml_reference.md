@@ -59,6 +59,7 @@ constructor arguments listed.
 
 ## Contents
 
+- [HBMethod](#hbmethod)
 - [Aarsregnskap](#aarsregnskap)
 - [ControlView](#controlview)
 - [BofInformation](#bofinformation)
@@ -589,3 +590,25 @@ Not selected with `type`. Created with `VariableSelectorConfig.from_yaml(...)` o
 | `time_units` | `TimeUnit \| None` | `None` | Mapping of variable name to time unit type |
 | `grouping_variables` | `list[str] \| None` | `None` | Variables used for grouping operations |
 | `ignore_alerts_on_varchange` | `list[str] \| None` | `None` | Variables that when changed, should not display an alert |
+
+## HBMethod
+
+> **Experimental:** may change without notice.
+
+Import path: `ssb_dash_framework.experimental.modules.hb.HBMethod`
+
+Module shell for running and displaying the HB methodology.
+
+| Argument | Type | Default | Description |
+| --- | --- | --- | --- |
+| `hb_data_handler` | `HBDataHandlerMeta` | required | Source adapter that returns common HB input data. |
+| `hb_variable_selector` | `str` | required | Shared selector title containing the HB variable. |
+| `configured_hb_time_unit` | `TimeUnit` | required | The same time unit used by the app's `VariableSelectorConfig`; its name must match the configured period selector. |
+| `configured_hb_strata_variable` | `str \| None` | `None` | Optional source grouping variable. |
+
+```yaml
+- type: HBMethod
+  hb_data_handler: <hb_data_handler>
+  hb_variable_selector: <hb_variable_selector>
+  configured_hb_time_unit: <configured_hb_time_unit>
+```
