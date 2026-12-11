@@ -40,13 +40,13 @@ def test_candidate_retriever_scopes_and_joins_selected_altinn_answers(
     assert set(candidate_records["feltnavn"]) == {"omsVirksomhetPerioden"}
     assert candidate_records["refnr"].is_unique
     assert candidate_records.set_index("refnr")["verdi"].to_dict() == {
-        "6bac48976d75": "6000",
-        "1043f5eb9897": "6007",
-        "0e91287fe6da": "6014",
-        "2ec970116695": "6021",
-        "a554ba7db0a3": "6028",
-        "36dc58f7b6fe": "6035",
-        "03cfdcfc6266": "6042",
+        "16c4acd51e66": "7778",
+        "7c9b80ca17b7": "8436",
+        "3fc844365862": "5216",
+        "790bb5c36ec1": "3781",
+        "1c63c55ef186": "8513",
+        "4cde2791eef8": "5338",
+        "0b9a79d6dedb": "4063",
     }
 
 
@@ -70,13 +70,13 @@ def test_candidate_retriever_uses_selected_variable_feltsti_mapping(
     assert isinstance(candidate_records, pd.DataFrame)
     assert set(candidate_records["feltsti"]) == {"/omsForrigePerPrefill"}
     assert candidate_records.set_index("refnr")["verdi"].to_dict() == {
-        "6bac48976d75": "4000",
-        "1043f5eb9897": "4005",
-        "0e91287fe6da": "4010",
-        "2ec970116695": "4015",
-        "a554ba7db0a3": "4020",
-        "36dc58f7b6fe": "4025",
-        "03cfdcfc6266": "4030",
+        "16c4acd51e66": "8861",
+        "7c9b80ca17b7": "8861",
+        "3fc844365862": "5685",
+        "790bb5c36ec1": "3777",
+        "1c63c55ef186": "8436",
+        "4cde2791eef8": "5216",
+        "0b9a79d6dedb": "3781",
     }
 
 
