@@ -7,6 +7,9 @@ variable and period, requests the corresponding data from the handler, and
 displays the result. Source retrieval and HB calculation remain separate
 responsibilities.
 
+``HBMethod`` is experimental and may change without notice. Import it from
+``ssb_dash_framework.experimental`` to opt in.
+
 Configure the module
 --------------------
 
@@ -18,11 +21,11 @@ example below uses ParquEdit.
 .. code-block:: python
 
    from ssb_dash_framework import (
-       HBMethod,
        VariableSelectorConfig,
        VariableSelectorOption,
        set_parquedit_connection,
    )
+   from ssb_dash_framework.experimental import HBMethod
    from ssb_dash_framework.modules.hb import AltinnHBDataHandler
    from ssb_dash_framework.setup.variableselector import TimeUnit
    from ssb_dash_framework.setup.variableselector import TimeUnitType

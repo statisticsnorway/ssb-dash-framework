@@ -26,10 +26,10 @@ from ssb_dash_framework.utils.alert_handler import AlertHandler
 from ssb_dash_framework.utils.base_classes import AsType
 from ssb_dash_framework.utils.base_classes import ModuleBase
 
-from .data_handler import HBDataHandlerMeta
-from .period_resolution import resolve_hb_comparison_periods
-from .vaskify import normalize_hb_result
-from .vaskify import run_hb_vaskify
+from ...modules.hb.data_handler import HBDataHandlerMeta
+from ...modules.hb.period_resolution import resolve_hb_comparison_periods
+from ...modules.hb.vaskify import normalize_hb_result
+from ...modules.hb.vaskify import run_hb_vaskify
 
 logger = logging.getLogger(__name__)
 

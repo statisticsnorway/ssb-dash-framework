@@ -1,6 +1,5 @@
 """SSB Dash Framework."""
 
-from . import experimental
 from .config import AppConfig
 from .config import AppModules
 from .config import AppSettings
@@ -34,7 +33,6 @@ from .modules import DataViewCustom
 from .modules import EditingTable
 from .modules import EditorSettings
 from .modules import FigureDisplay
-from .modules import HBMethod
 from .modules import MapDisplay
 from .modules import MultiModule
 from .modules import Naeringsspesifikasjon
@@ -105,7 +103,6 @@ __all__ = [
     "EditingTable",
     "EditorSettings",
     "FigureDisplay",
-    "HBMethod",
     "MapDisplay",
     "ModuleBase",
     "ModuleConfig",
@@ -140,7 +137,6 @@ __all__ = [
     "create_database",
     "create_database_engine",
     "enable_app_logging",
-    "experimental",
     "export_from_parqueteditor",
     "get_connection",
     "get_export_log_path",

@@ -1,4 +1,4 @@
-"""Deprecated experimental HB module; use ``ssb_dash_framework.HBMethod``."""
+"""Deprecated legacy HB module; use ``ssb_dash_framework.experimental.HBMethod``."""
 
 import logging
 import warnings
@@ -22,8 +22,8 @@ from ...utils.implementations import TabImplementation
 from ...utils.implementations import WindowImplementation
 
 warnings.warn(
-    "The experimental HB module is deprecated. Use "
-    "`from ssb_dash_framework import HBMethod` for the supported implementation.",
+    "The legacy HB module is deprecated. Use "
+    "`from ssb_dash_framework.experimental import HBMethod` for the current implementation.",
     FutureWarning,
     stacklevel=2,
 )

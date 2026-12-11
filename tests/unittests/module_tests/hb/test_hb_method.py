@@ -19,8 +19,8 @@ from dash_iconify import DashIconify
 from ssb_dash_framework.modules.hb.data_handler import HBDataHandlerMeta
 from ssb_dash_framework.modules.hb.data_handler import HBDataResult
 from ssb_dash_framework.modules.hb.data_handler import HBDataWarning
-from ssb_dash_framework.modules.hb.hb_method import HBMethod
-from ssb_dash_framework.modules.hb.hb_method import (
+from ssb_dash_framework.experimental import HBMethod
+from ssb_dash_framework.experimental.modules.hb import (
     _extract_hb_unit_id_from_plotly_click_data,
 )
 from ssb_dash_framework.setup.variableselector import TimeUnit
@@ -129,11 +129,11 @@ def _capture_hb_method_callbacks(
         return register
 
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.callback",
+        "ssb_dash_framework.experimental.modules.hb.callback",
         capture_callback,
     )
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.clientside_callback",
+        "ssb_dash_framework.experimental.modules.hb.clientside_callback",
         Mock(),
     )
     return captured_callbacks
@@ -166,7 +166,7 @@ def test_hb_manual_run_gate_uses_supported_button_click_property(
     _capture_hb_method_callbacks(monkeypatch)
     clientside_callback = Mock()
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.clientside_callback",
+        "ssb_dash_framework.experimental.modules.hb.clientside_callback",
         clientside_callback,
     )
 
@@ -280,7 +280,7 @@ def test_hb_method_instances_have_unique_module_scoped_component_ids(
                 f"{hb_method.module_id}-hb_{parameter_name}",
             )
             assert isinstance(threshold_input, dcc.Input)
-            assert threshold_input.value == default_value
+            assert getattr(threshold_input, "value", object()) == default_value
         threshold_description = thresholds_modal.children[1].children[0]
         assert isinstance(threshold_description, html.P)
         assert "Vaskify defaults" in threshold_description.children
@@ -448,11 +448,11 @@ def test_hb_run_callback_calls_handler_vaskify_and_normalizer_in_order(
         return normalized_hb_result_dataframe
 
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.run_hb_vaskify",
+        "ssb_dash_framework.experimental.modules.hb.run_hb_vaskify",
         fake_run_hb_vaskify,
     )
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.normalize_hb_result",
+        "ssb_dash_framework.experimental.modules.hb.normalize_hb_result",
         fake_normalize_hb_result,
     )
     hb_method = HBMethod(
@@ -681,7 +681,7 @@ def test_hb_graph_click_updates_configured_ident_for_multiple_candidates(
     hb_data_handler = StubHBDataHandler()
     vaskify_call = Mock(side_effect=AssertionError("Vaskify must not run on selection."))
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.run_hb_vaskify",
+        "ssb_dash_framework.experimental.modules.hb.run_hb_vaskify",
         vaskify_call,
     )
     HBMethod(
@@ -722,7 +722,7 @@ def test_hb_graph_click_without_a_point_prevents_selector_update_and_hb_run(
     hb_data_handler = StubHBDataHandler()
     vaskify_call = Mock(side_effect=AssertionError("Vaskify must not run on selection."))
     monkeypatch.setattr(
-        "ssb_dash_framework.modules.hb.hb_method.run_hb_vaskify",
+        "ssb_dash_framework.experimental.modules.hb.run_hb_vaskify",
         vaskify_call,
     )
     HBMethod(
@@ -798,7 +798,7 @@ def test_hb_run_failures_alert_and_log_without_row_data(
         )
     elif failure_point == "vaskify":
         monkeypatch.setattr(
-            "ssb_dash_framework.modules.hb.hb_method.run_hb_vaskify",
+            "ssb_dash_framework.experimental.modules.hb.run_hb_vaskify",
             Mock(side_effect=RuntimeError(sensitive_error_detail)),
         )
     else:
@@ -815,7 +815,7 @@ def test_hb_run_failures_alert_and_log_without_row_data(
             ]
         )
         monkeypatch.setattr(
-            "ssb_dash_framework.modules.hb.hb_method.run_hb_vaskify",
+            "ssb_dash_framework.experimental.modules.hb.run_hb_vaskify",
             Mock(return_value=empty_vaskify_result_dataframe),
         )
 
@@ -828,7 +828,7 @@ def test_hb_run_failures_alert_and_log_without_row_data(
 
     with caplog.at_level(
         logging.ERROR,
-        logger="ssb_dash_framework.modules.hb.hb_method",
+        logger="ssb_dash_framework.experimental.modules.hb",
     ):
         failed_run_result = run_callback(
             {

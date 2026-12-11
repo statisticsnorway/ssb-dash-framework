@@ -1,8 +1,8 @@
 import yaml
 
-from ssb_dash_framework import HBMethod
 from ssb_dash_framework import ModuleConfig
 from ssb_dash_framework import get_from_module_registry
+from ssb_dash_framework.experimental import HBMethod
 
 
 def test_yaml_hb_method_is_registered() -> None:

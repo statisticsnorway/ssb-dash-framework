@@ -29,7 +29,6 @@ from ibis.backends import BaseBackend
 from ssb_dash_framework import DataEditor
 from ssb_dash_framework import DataViewCustom
 from ssb_dash_framework import EditorSettings
-from ssb_dash_framework import HBMethod
 from ssb_dash_framework import StandardDataHandler
 from ssb_dash_framework import VariableSelectorConfig
 from ssb_dash_framework import VariableSelectorOption
@@ -37,6 +36,7 @@ from ssb_dash_framework import app_setup
 from ssb_dash_framework import get_connection
 from ssb_dash_framework import main_layout
 from ssb_dash_framework import set_connection
+from ssb_dash_framework.experimental import HBMethod
 from ssb_dash_framework.modules.data_editor.modules.microlayout.microlayout_components.editable_field_model import (
     FieldCallbackContainer,
 )

@@ -21,7 +21,6 @@ from .data_editor import DataEditorTableSelector
 from .data_editor import DataViewCustom
 from .data_editor import EditorSettings
 from .data_editor import StandardDataHandler
-from .hb import HBMethod
 from .nspek import Naeringsspesifikasjon
 from .nspek import NspekControls
 from .nspek import NspekControlView
@@ -54,7 +53,6 @@ __all__ = [
     "EditingTable",
     "EditorSettings",
     "FigureDisplay",
-    "HBMethod",
     "MapDisplay",
     "MultiModule",
     "Naeringsspesifikasjon",

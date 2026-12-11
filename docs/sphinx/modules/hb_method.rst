@@ -3,7 +3,7 @@
 Python API
 ----------
 
-.. autoclass:: ssb_dash_framework.HBMethod
+.. autoclass:: ssb_dash_framework.experimental.HBMethod
    :members:
    :show-inheritance:
    :special-members: __init__
