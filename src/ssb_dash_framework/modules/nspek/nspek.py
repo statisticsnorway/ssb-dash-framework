@@ -9,6 +9,7 @@ import dash_bootstrap_components as dbc
 import ibis
 import pandas as pd
 from dash import callback
+from dash import clientside_callback
 from dash import ctx
 from dash import dcc
 from dash import html
@@ -22,14 +23,17 @@ from dash_iconify import DashIconify
 from ibis import _
 from pandas.core.frame import DataFrame
 
+
 from ...setup.variableselector import VariableSelector
 from ...utils import ModuleBase
 from ...utils.alert_handler import create_alert
+from ...utils.desktop_windows import desktop_window as create_desktop_window
 from .nspek_control_engine import run_all_controls_for_sekvensnummer
 from .nspek_control_engine import run_controls_changed_fields_for_sekvensnummer
 from .nspek_controls import NspekControls
 from .nspek_utils import get_nspek_connection
 from .nspek_utils import set_nspek_connection
+
 
 ibis.options.interactive = True
 logger = logging.getLogger(__name__)
@@ -200,7 +204,25 @@ def add_ui_sums(df: pd.DataFrame, structure: dict) -> pd.DataFrame:
             "is_ui_sum": True,
         }
 
-        årsresultat = (
+        aarsresultat = (
+            ui_sum_rows["UI_SUM_3000_3999"]["verdi"]
+            - ui_sum_rows["UI_SUM_4000_7999"]["verdi"]
+            + ui_sum_rows["UI_SUM_8000_8099"]["verdi"]
+            - ui_sum_rows["UI_SUM_8100_8299"]["verdi"]
+            - ui_sum_rows["UI_SUM_8300_8899"]["verdi"]
+        )
+
+        ui_sum_rows["UI_SUM_3000_8899"] = {
+            "beskrivelse": "SUM forslag for årsresultat",
+            "post": "UI_SUM_3000_8999",
+            "verdi": aarsresultat,
+            "verdi_compare": None,
+            "diff": None,
+            "sekvensnummer": None,
+            "is_ui_sum": True,
+        }
+
+        totalresultat = (
             ui_sum_rows["UI_SUM_3000_3999"]["verdi"]
             - ui_sum_rows["UI_SUM_4000_7999"]["verdi"]
             + ui_sum_rows["UI_SUM_8000_8099"]["verdi"]
@@ -210,9 +232,9 @@ def add_ui_sums(df: pd.DataFrame, structure: dict) -> pd.DataFrame:
         )
 
         ui_sum_rows["UI_SUM_3000_8999"] = {
-            "beskrivelse": "SUM forslag for årsresultat",
+            "beskrivelse": "SUM forslag for totalresultat",
             "post": "UI_SUM_3000_8999",
-            "verdi": årsresultat,
+            "verdi": totalresultat,
             "verdi_compare": None,
             "diff": None,
             "sekvensnummer": None,
@@ -260,20 +282,21 @@ def add_ui_sums(df: pd.DataFrame, structure: dict) -> pd.DataFrame:
         "UI_SUM_2100_2299": "sumLangsiktigGjeld",
         "UI_SUM_2300_2999": "sumKortsiktigGjeld",
         "UI_SUM_2000_2999": "sumGjeldOgEgenkapital",
-        "UI_SUM_3000_3399": "3300",
-        "UI_SUM_3400_3999": "3911",
-        "UI_SUM_4000_4999": "4995",
-        "UI_SUM_5000_5999": "5950",
-        "UI_SUM_6000_7999": "7913",
+        #"UI_SUM_3000_3399": "3300",
+        #"UI_SUM_3400_3999": "3911",
+        #"UI_SUM_4000_4999": "4995",
+        #"UI_SUM_5000_5999": "5950",
+        #"UI_SUM_6000_7999": "7913",
         "UI_SUM_3000_3999": "sumDriftsinntekt",
         "UI_SUM_4000_7999": "sumDriftskostnad",
         "UI_SUM_8000_8099": "sumFinansinntekt",
         "UI_SUM_8100_8299": "sumFinanskostnad",
         "UI_SUM_8300_8899": "sumSkattekostnad",
-        "": "sumSkattekostnad",
-        "UI_SUM_8000_8899": "sumSkattekostnad",
-        "UI_SUM_8900_8999": "8909.2",
-        "UI_SUM_3000_8999": "aarsresultat",
+        #"": "sumSkattekostnad",
+        #"UI_SUM_8000_8899": "sumSkattekostnad",
+        "UI_SUM_3000_8899": "aarsresultat",
+        "UI_SUM_8900_8999": "sumResultatkomponentForIFRSForetak",
+        "UI_SUM_3000_8999": "totalresultat",
     }
 
     new_rows = []
@@ -365,7 +388,8 @@ PETROLEUM_POSTS = {
     "6750",
     "6751",
     "6752",
-    "7501" "7502",
+    "7501",
+    "7502",
     "7503",
     "7650",
     "7651",
@@ -379,6 +403,41 @@ PETROLEUM_POSTS = {
     "8159",
     "8175",
 }
+
+
+IFRS_RESULTAT_POSTS = {
+    "8901.1",
+    "8901.2",
+    "8901.3",
+    "8901.4",
+    "8901.5",
+    "8902.1",
+    "8902.2",
+    "8902.3",
+    "8902.4",
+    "8909.1",
+    "8909.2",
+    "sumResultatkomponentForIFRSForetak",
+}
+
+
+def apply_ifrs_filter(
+    df: pd.DataFrame, toggle_ifrs: list[str] | None
+) -> pd.DataFrame:
+    """Filters IFRS-related resultatkomponent rows (IFRS_RESULTAT_POSTS, section header, and UI sum) based on user toggle in UI checkbox.
+
+    Example use: apply_ifrs_filter(df, ["show_ifrs"])
+    """
+    if "show_ifrs" in (toggle_ifrs or []):
+        return df
+
+    hide_posts = IFRS_RESULTAT_POSTS | {"UI_SUM_8900_8999"}
+    is_ifrs_post = df["post"].astype(str).isin(hide_posts)
+    is_ifrs_header = (
+        df["beskrivelse"].astype(str).eq("Resultatkomponent for IFRS foretak")
+    )
+
+    return df[~(is_ifrs_post | is_ifrs_header)].copy()
 
 
 def apply_petroleum_filter(
@@ -759,10 +818,13 @@ def build_column_defs(
         "Finansposter og skattekostnad",
         "SUM Finansposter og skattekostnad",
         "SUM forslag for finansposter og skattekostnad",
-        "Resultatkomponent for IFRS foretak",
-        "SUM forslag for resultatkomponent for IFRS foretak",
         "SUM Årsresultat",
         "SUM forslag for årsresultat",
+        "Resultatkomponent for IFRS foretak",
+        "SUM Resultatkomponent for IFRS foretak",
+        "SUM forslag for resultatkomponent for IFRS foretak",
+        "SUM Totalresultat",
+        "SUM forslag for totalresultat",
     ]
 
     subheader_rows: list[str] = [
@@ -944,7 +1006,7 @@ def build_varelager_column_defs(
         columns.extend(
             [
                 {
-                    "headerName": f"Gjeldende versjon",
+                    "headerName": "Gjeldende versjon",
                     "children": [
                         numeric_column(
                             "skattemessig_verdi",
@@ -1001,6 +1063,7 @@ def build_regnskap_dataframe(
     sekvensnummer: int,
     sekvens_compare: int | None,
     toggle_petroleum: list[str],
+    toggle_ifrs: list[str] | None = None,
 ) -> pd.DataFrame:
     """Henter og bygger dataframe for balanseregnskap eller resultatregnskap."""
     post_descriptions = post_description_data(regnskapstype)
@@ -1104,6 +1167,12 @@ def build_regnskap_dataframe(
         toggle_petroleum,
     )
 
+    if regnskapstype == "resultatregnskap":
+        df = apply_ifrs_filter(
+            df,
+            toggle_ifrs,
+        )
+
     # --------------------------------------------------
     # Feltkommentarer
     # --------------------------------------------------
@@ -1159,7 +1228,6 @@ def fetch_varelager_values(
     sekvensnummer: int,
 ) -> pd.DataFrame:
     """Henter og bygger skattemessige og regnskapsmessige varelagerverdier."""
-
     post_descriptions = post_description_data("omloepsmidler")
     post_descriptions["felt"] = post_descriptions["felt"].astype(str)
 
@@ -1198,9 +1266,7 @@ def fetch_varelager_values(
     ].copy()
 
     belopsdata["verditype"] = (
-        belopsdata["rad_sti"]
-        .map(verdityper)
-        .fillna("skattemessigVerdi")
+        belopsdata["rad_sti"].map(verdityper).fillna("skattemessigVerdi")
     )
 
     belopsdata["verditype"] = belopsdata["verditype"].replace(
@@ -1246,7 +1312,6 @@ def build_varelager_dataframe(
     sekvens_compare: int | None = None,
 ) -> pd.DataFrame:
     """Henter og bygger dataframe for varelager/omløpsmidler."""
-
     post_descriptions = post_description_data("omloepsmidler").copy()
     post_descriptions["felt"] = post_descriptions["felt"].astype(str)
 
@@ -1290,17 +1355,17 @@ def build_varelager_dataframe(
         verdi = df["skattemessig_verdi"]
         verdi_compare = df["skattemessig_verdi_compare"]
 
-        df["diff_skattemessig"] = (
-            verdi.fillna(0) - verdi_compare.fillna(0)
-        ).where(~(verdi.isna() & verdi_compare.isna()))
+        df["diff_skattemessig"] = (verdi.fillna(0) - verdi_compare.fillna(0)).where(
+            ~(verdi.isna() & verdi_compare.isna())
+        )
 
         # Differanse regnskapsmessig verdi
         verdi = df["regnskapsmessig_verdi"]
         verdi_compare = df["regnskapsmessig_verdi_compare"]
 
-        df["diff_regnskapsmessig"] = (
-            verdi.fillna(0) - verdi_compare.fillna(0)
-        ).where(~(verdi.isna() & verdi_compare.isna()))
+        df["diff_regnskapsmessig"] = (verdi.fillna(0) - verdi_compare.fillna(0)).where(
+            ~(verdi.isna() & verdi_compare.isna())
+        )
 
     df = df.rename(columns={"tekst": "beskrivelse"})
 
@@ -1308,7 +1373,12 @@ def build_varelager_dataframe(
 
 
 def fetch_data_by_orgnr(
-    conn, regnskapstype: str, ident: str, aar: str, sekvensnummer: int, columns: list[str] | None = None,
+    conn,
+    regnskapstype: str,
+    ident: str,
+    aar: str,
+    sekvensnummer: int,
+    columns: list[str] | None = None,
 ) -> pd.DataFrame:
     """Returns a pandas dataframe with all nspek values found in the specified regnskapstype for a unit/orgnr.
 
@@ -1372,13 +1442,19 @@ def get_latest_field_comments(conn, orgnr: str) -> dict:
     return latest
 
 
-def trigger_refresh(current_data, key):
-    """Triggers refresh for a specific UI domain key.
+def trigger_refresh(current_data, key, extra_data=None):
+    """Triggers refresh for a specific UI domain key."""
+    new_data = dict(current_data or {})
+    new_data.update(
+        {
+            "status": key,
+            "ts": time.time_ns(),
+        }
+    )
 
-    Example use: trigger_refresh(refresh_data, "balanse")
-    """
-    new_data = {"status": key}
-    new_data["ts"] = time.time_ns()
+    if extra_data:
+        new_data.update(extra_data)
+
     return new_data
 
 
@@ -1457,6 +1533,33 @@ def has_data(conn, orgnr: str, aar: str) -> bool:
     t = conn.table(config["table"], database=config["database"])
 
     df = t.filter((_.orgnr == orgnr) & (_.aar == int(aar))).limit(1).execute()
+
+    return not df.empty
+
+
+def has_ifrs_values(
+    conn,
+    sekvensnummer: int,
+    sekvens_compare: int | None = None,
+) -> bool:
+    """Checks if any of the IFRS_RESULTAT_POSTS have a value for the given sekvensnummer."""
+    config = TYPE_REGNSKAP_TABLE["resultatregnskap"]
+    t = conn.table(config["table"], database=config["database"])
+
+    sekvens_list = [int(sekvensnummer)]
+    if sekvens_compare is not None:
+        sekvens_list.append(int(sekvens_compare))
+
+    df = (
+        t.filter(
+            _.sekvensnummer.isin(sekvens_list)
+            & _.felt.cast("string").isin(IFRS_RESULTAT_POSTS)
+            & _.belop.notnull()
+        )
+        .select(_.felt)
+        .limit(1)
+        .execute()
+    )
 
     return not df.empty
 
@@ -1748,7 +1851,7 @@ class Naeringsspesifikasjon(ModuleBase):
         ]
         logger.debug("TIME UNITS %s", self.time_units)
 
-        super().__init__()
+        super().__init__(desktop_window=True)
 
     def _is_valid(self) -> None:
         for var in Naeringsspesifikasjon._required_variables:
@@ -2044,179 +2147,6 @@ class Naeringsspesifikasjon(ModuleBase):
                                 close_button_id="close-readonly-warning",
                             ),
                             style={"display": "none"},
-                        ),
-                        dbc.Modal(
-                            [
-                                dbc.ModalHeader(
-                                    dbc.ModalTitle(
-                                        "Editeringslogg",
-                                        id="modal-editeringslogg-title",
-                                    )
-                                ),
-                                dbc.ModalBody(
-                                    AgGrid(
-                                        id="nspek-editeringslogg-grid",
-                                        className="ag-theme-alpine ag-theme-ssb mb-2",
-                                        columnDefs=[
-                                            {"field": "tekst", "flex": 5},
-                                            {"field": "felt", "flex": 3},
-                                            {
-                                                "field": "belop",
-                                                "flex": 2,
-                                                "type": "numericColumn",
-                                                "valueFormatter": {
-                                                    "function": "params.value == null ? '' : params.value.toLocaleString('no-NO')"
-                                                },
-                                                "cellStyle": {"textAlign": "right"},
-                                            },
-                                            {"field": "endret_av", "flex": 2},
-                                            {"field": "endret_dato", "flex": 2},
-                                            {"field": "operation_type", "hide": True},
-                                            {"field": "process_type", "hide": True},
-                                        ],
-                                        rowData=[],
-                                        dashGridOptions={
-                                            "enableCellTextSelection": True,
-                                            "ensureDomOrder": True,
-                                            "enableRangeSelection": True,
-                                        },
-                                        getRowStyle=self.get_edit_log_row_style(),
-                                        style={"height": "83vh", "width": "100%"},
-                                    )
-                                ),
-                                dbc.ModalFooter(
-                                    dbc.Row(
-                                        [
-                                            dbc.Col(
-                                                dbc.Label(
-                                                    [
-                                                        html.Span(
-                                                            "■",
-                                                            style={
-                                                                "color": "#c8e6c9",
-                                                                "marginRight": "5px",
-                                                            },
-                                                        ),
-                                                        html.Span("Satt inn nytt felt"),
-                                                        html.Span(
-                                                            "   ■",
-                                                            style={
-                                                                "color": "#ffe082",
-                                                                "marginLeft": "15px",
-                                                                "marginRight": "5px",
-                                                            },
-                                                        ),
-                                                        html.Span("Editert felt"),
-                                                        html.Span(
-                                                            "   ■",
-                                                            style={
-                                                                "color": "#9fc5e8",
-                                                                "marginLeft": "15px",
-                                                                "marginRight": "5px",
-                                                            },
-                                                        ),
-                                                        html.Span("Innsamling fra SKE"),
-                                                    ],
-                                                ),
-                                                width="auto",
-                                            ),
-                                            dbc.Col(width=True),
-                                            dbc.Col(
-                                                dbc.Button(
-                                                    "Lukk",
-                                                    id="btn-lukk-editeringslogg",
-                                                    className="ssb-btn primary-btn",
-                                                ),
-                                                width="auto",
-                                            ),
-                                        ],
-                                        align="center",
-                                        className="w-100",
-                                    )
-                                ),
-                            ],
-                            id="modal-editeringslogg",
-                            className="ssb-modal",
-                            is_open=False,
-                            size="xl",
-                            style={
-                                "maxWidth": "100vw",
-                                "width": "100vw",
-                            },
-                        ),
-                        dbc.Modal(
-                            [
-                                dbc.ModalHeader(
-                                    dbc.ModalTitle(
-                                        id="modal-generell-kommentar-historikk-title"
-                                    )
-                                ),
-                                dbc.ModalBody(
-                                    AgGrid(
-                                        id="generell-kommentar-historikk-grid",
-                                        className="ag-theme-alpine ag-theme-ssb mb-2",
-                                        columnDefs=[
-                                            {
-                                                "field": "id",
-                                                "headerName": "ID",
-                                                "width": 80,
-                                                "hide": True,
-                                            },
-                                            {
-                                                "field": "kommentar",
-                                                "headerName": "Kommentar",
-                                                "flex": 1,
-                                                "wrapText": True,
-                                                "autoHeight": True,
-                                                "cellStyle": {
-                                                    "whiteSpace": "normal",
-                                                    "lineHeight": "1.4",
-                                                    "paddingTop": "6px",
-                                                    "paddingBottom": "6px",
-                                                },
-                                            },
-                                            {
-                                                "field": "opprettet",
-                                                "headerName": "Opprettet",
-                                                "width": 160,
-                                            },
-                                            {
-                                                "field": "opprettet_av",
-                                                "headerName": "Opprettet av",
-                                                "width": 120,
-                                            },
-                                            {
-                                                "field": "aktiv",
-                                                "headerName": "Aktiv",
-                                                "width": 90,
-                                                "editable": self.can_write,
-                                            },
-                                        ],
-                                        rowData=[],
-                                        dashGridOptions={
-                                            "rowSelection": "single",
-                                            "animateRows": True,
-                                            "enableCellTextSelection": True,
-                                        },
-                                        style={"height": "83vh", "width": "100%"},
-                                    )
-                                ),
-                                dbc.ModalFooter(
-                                    dbc.Button(
-                                        "Lukk",
-                                        id="close-generell-historikk",
-                                        className="ssb-btn primary-btn",
-                                    )
-                                ),
-                            ],
-                            id="modal-generell-kommentar-historikk",
-                            className="ssb-modal",
-                            is_open=False,
-                            size="xl",
-                            style={
-                                "maxWidth": "100vw",
-                                "width": "100vw",
-                            },
                         ),
                         dbc.Modal(
                             [
@@ -2622,6 +2552,15 @@ class Naeringsspesifikasjon(ModuleBase):
                                             ),
                                             width="auto",
                                         ),
+                                        dbc.Col(
+                                            self.create_checkbox(
+                                                component_id="toggle-show-ifrs-fields-resultat",
+                                                label="Vis resultatkomponent IFRS",
+                                                value="show_ifrs",
+                                                checked=False,
+                                            ),
+                                            width="auto",
+                                        ),
                                     ],
                                     className="g-2 mb-2",
                                 ),
@@ -2860,6 +2799,183 @@ class Naeringsspesifikasjon(ModuleBase):
         )
 
         return layout
+
+    def extra_desktop_windows(self):
+        return [
+            html.Div(
+                id="desktop-window-command-sink",
+                style={"display": "none"},
+            ),
+            create_desktop_window(
+                module_id="editeringslogg",
+                icon = DashIconify(icon="feather:eye", width=24),
+                title=html.Span(
+                    "Editeringslogg",
+                    id="modal-editeringslogg-title",
+                    className="modal-title-text",
+                ),
+                open_button_id="btn-vis-editeringslogg",
+                width="1200px",
+                height="800px",
+                children=[
+                    html.Div(
+                        [
+                            html.Div(
+                                AgGrid(
+                                    id="nspek-editeringslogg-grid",
+                                    className="ag-theme-alpine ag-theme-ssb mb-2",
+                                    columnDefs=[
+                                        {"field": "tekst", "flex": 5},
+                                        {"field": "felt", "flex": 3},
+                                        {
+                                            "field": "belop",
+                                            "flex": 2,
+                                            "type": "numericColumn",
+                                            "valueFormatter": {
+                                                "function": (
+                                                    "params.value == null ? '' : "
+                                                    "params.value.toLocaleString('no-NO')"
+                                                )
+                                            },
+                                            "cellStyle": {"textAlign": "right"},
+                                        },
+                                        {"field": "endret_av", "flex": 2},
+                                        {"field": "endret_dato", "flex": 2},
+                                        {"field": "operation_type", "hide": True},
+                                        {"field": "process_type", "hide": True},
+                                    ],
+                                    rowData=[],
+                                    dashGridOptions={
+                                        "enableCellTextSelection": True,
+                                        "ensureDomOrder": True,
+                                        "enableRangeSelection": True,
+                                    },
+                                    getRowStyle=self.get_edit_log_row_style(),
+                                    style={
+                                        "height": "100%",
+                                        "width": "100%",
+                                    },
+                                ),
+                                style={
+                                    "flex": "1 1 0",
+                                    "minHeight": 0,
+                                    "minWidth": 0,
+                                },
+                            ),
+                            html.Div(
+                                dbc.Label(
+                                    [
+                                        html.Span(
+                                            "■",
+                                            style={
+                                                "color": "#c8e6c9",
+                                                "marginRight": "5px",
+                                            },
+                                        ),
+                                        html.Span("Satt inn nytt felt"),
+                                        html.Span(
+                                            "   ■",
+                                            style={
+                                                "color": "#ffe082",
+                                                "marginLeft": "15px",
+                                                "marginRight": "5px",
+                                            },
+                                        ),
+                                        html.Span("Editert felt"),
+                                        html.Span(
+                                            "   ■",
+                                            style={
+                                                "color": "#9fc5e8",
+                                                "marginLeft": "15px",
+                                                "marginRight": "5px",
+                                            },
+                                        ),
+                                        html.Span("Innsamling fra SKE"),
+                                    ],
+                                ),
+                                style={
+                                    "flex": "0 0 auto",
+                                    "paddingTop": "8px",
+                                },
+                            ),
+                        ],
+                        style={
+                            "display": "flex",
+                            "flexDirection": "column",
+                            "width": "100%",
+                            "height": "100%",
+                            "minHeight": 0,
+                            "minWidth": 0,
+                        },
+                    ),
+                ],
+            ),
+            create_desktop_window(
+                module_id="generell-kommentar-historikk",
+                icon = DashIconify(icon="feather:message-square", width=24),
+                title=html.Span(
+                    "Generell kommentar - historikk",
+                    id="modal-generell-kommentar-historikk-title",
+                    className="modal-title-text",
+                ),
+                open_button_id="btn-generell-kommentar-historikk",
+                width="1100px",
+                height="800px",
+                children=[
+                    html.Div(
+                        AgGrid(
+                            id="generell-kommentar-historikk-grid",
+                            className="ag-theme-alpine ag-theme-ssb mb-2",
+                            columnDefs=[
+                                {
+                                    "field": "id",
+                                    "headerName": "ID",
+                                    "width": 80,
+                                    "hide": True,
+                                },
+                                {
+                                    "field": "kommentar",
+                                    "headerName": "Kommentar",
+                                    "flex": 1,
+                                    "wrapText": True,
+                                    "autoHeight": True,
+                                    "cellStyle": {
+                                        "whiteSpace": "normal",
+                                        "lineHeight": "1.4",
+                                        "paddingTop": "6px",
+                                        "paddingBottom": "6px",
+                                    },
+                                },
+                                {
+                                    "field": "opprettet",
+                                    "headerName": "Opprettet",
+                                    "width": 160,
+                                },
+                                {
+                                    "field": "opprettet_av",
+                                    "headerName": "Opprettet av",
+                                    "width": 120,
+                                },
+                                {
+                                    "field": "aktiv",
+                                    "headerName": "Aktiv",
+                                    "width": 90,
+                                    "editable": self.can_write,
+                                },
+                            ],
+                            rowData=[],
+                            dashGridOptions={
+                                "rowSelection": "single",
+                                "animateRows": True,
+                                "enableCellTextSelection": True,
+                            },
+                            style={"height": "100%", "width": "100%"},
+                        ),
+                        style={"flex": "1", "minHeight": 0},
+                    ),
+                ],
+            ),
+        ]
 
     def module_callbacks(self) -> None:
         """Defines the callbacks for the Naeringsspesifikasjon module."""
@@ -3109,6 +3225,7 @@ class Naeringsspesifikasjon(ModuleBase):
             Input("nspek-versjon-dropdown", "value"),
             Input("nspek-versjon-dropdown-compare", "value"),
             Input("toggle-show-petroleum-fields-resultat", "value"),
+            Input("toggle-show-ifrs-fields-resultat", "value"),
         )
         def show_resultatregnskap(
             n_clicks,
@@ -3119,6 +3236,7 @@ class Naeringsspesifikasjon(ModuleBase):
             sekvensnummer: int,
             sekvens_compare: int | None,
             toggle_petroleum: list[str],
+            toggle_ifrs: list[str],
         ):
 
             if not aar or not orgnr_foretak:
@@ -3136,6 +3254,7 @@ class Naeringsspesifikasjon(ModuleBase):
                 sekvensnummer=sekvensnummer,
                 sekvens_compare=sekvens_compare,
                 toggle_petroleum=toggle_petroleum,
+                toggle_ifrs=toggle_ifrs,
             )
 
             row_data = df.to_dict("records")
@@ -3143,7 +3262,6 @@ class Naeringsspesifikasjon(ModuleBase):
             column_defs = build_column_defs(sekvens_compare, can_write=self.can_write)
 
             return row_data, column_defs
-
 
         @callback(
             Output("nspek-varelager-grid", "rowData"),
@@ -3202,7 +3320,6 @@ class Naeringsspesifikasjon(ModuleBase):
             )
 
             return row_data, column_defs
-
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
@@ -3356,6 +3473,9 @@ class Naeringsspesifikasjon(ModuleBase):
         ):
 
             alert_store = alert_store or []
+            refresh_data = dict(refresh_data or {})
+
+            refresh_data["close_search_windows"] = time.time_ns()
 
             orgnr = clean_whitespace(orgnr)
 
@@ -3623,22 +3743,11 @@ class Naeringsspesifikasjon(ModuleBase):
             return options, None
 
         @callback(
-            Output("modal-editeringslogg", "is_open"),
-            Input("btn-vis-editeringslogg", "n_clicks"),
-            Input("btn-lukk-editeringslogg", "n_clicks"),
-            State("modal-editeringslogg", "is_open"),
-        )
-        def toggle_modal_editeringslogg(open_click, close_click, is_open):
-            if open_click or close_click:
-                return not is_open
-            return is_open
-
-        @callback(
             Output("btn-vis-editeringslogg", "disabled"),
             Input("nspek-tabs", "value"),
         )
         def toggle_editeringslogg_button(active_tab):
-            return active_tab not in ["resultat", "balanse"]
+            return active_tab not in ["Resultat", "Balanse"]
 
         @callback(
             Output("nspek-editeringslogg-grid", "rowData"),
@@ -3646,20 +3755,25 @@ class Naeringsspesifikasjon(ModuleBase):
             Input("btn-vis-editeringslogg", "n_clicks"),
             State("nspek-versjon-dropdown", "value"),
             State("nspek-tabs", "value"),
+            State("var-ident", "value"),
             prevent_initial_call=True,
         )
-        def load_logg(n_clicks, sekvensnummer, active_tab):
+        def load_logg(n_clicks, sekvensnummer, active_tab, orgnr):
             if not sekvensnummer:
                 raise PreventUpdate
 
-            if active_tab == "balanse":
+            if active_tab == "Balanse":
                 table = "balanseregnskap.tema_balanse_hist"
                 regnskapstype = "balanseregnskap"
-                title = "Editeringslogg - Balanseregnskap"
-            elif active_tab == "resultat":
+                regnskapstittel = "Balanseregnskap"
+            elif active_tab == "Resultat":
                 table = "resultatregnskap.tema_resultat_hist"
                 regnskapstype = "resultatregnskap"
-                title = "Editeringslogg - Resultatregnskap"
+                regnskapstittel = "Resultatregnskap"
+            else:
+                raise PreventUpdate
+
+            title = f"Editeringslogg - {regnskapstittel} ({orgnr})"
 
             query = f"""
                 SELECT *
@@ -4064,6 +4178,31 @@ class Naeringsspesifikasjon(ModuleBase):
                 return ["show_petroleum"], ["show_petroleum"]
 
             return [], []
+
+        @callback(
+            Output("toggle-show-ifrs-fields-resultat", "value"),
+            Input("var-aar", "value"),
+            Input("var-ident", "value"),
+            Input("nspek-versjon-dropdown", "value"),
+            Input("nspek-versjon-dropdown-compare", "value"),
+        )
+        def set_default_ifrs_toggle(
+            aar: str,
+            orgnr_foretak: str,
+            sekvensnummer: int,
+            sekvens_compare: int | None,
+        ):
+            if not aar or not orgnr_foretak or not sekvensnummer:
+                return []
+
+            with get_nspek_connection() as conn:
+                if not has_data(conn, orgnr_foretak, aar):
+                    return []
+
+                if has_ifrs_values(conn, sekvensnummer, sekvens_compare):
+                    return ["show_ifrs"]
+
+            return []
 
         @callback(
             Output("modal-generell-kommentar-historikk", "is_open"),
@@ -4614,7 +4753,30 @@ class Naeringsspesifikasjon(ModuleBase):
                     True,
                 )
 
+
+        clientside_callback(
+            """
+            function(refreshData) {
+                if (
+                    refreshData &&
+                    refreshData.close_search_windows &&
+                    window.nspekCloseSearchWindows
+                ) {
+                    window.nspekCloseSearchWindows(
+                        refreshData.close_search_windows
+                    );
+                }
+
+                return "";
+            }
+            """,
+            Output("desktop-window-command-sink", "children"),
+            Input("refresh-manager", "data"),
+            prevent_initial_call=True,
+        )
+            
         if "tema" in VariableSelector._variableselectoroptions:
+
             @callback(
                 Output("nspek-tabs", "value"),
                 *self.variableselector.get_input(["tema"]),

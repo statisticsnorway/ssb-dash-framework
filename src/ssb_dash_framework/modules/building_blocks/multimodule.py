@@ -19,7 +19,6 @@ class MultiModule(ModuleBase):
     They keep the same functionality, but can be contained inside a single module instead of taking up extra space.
     """
 
-
     def __init__(self, label: str, module_list: list[Any]) -> None:
         """Initialize the MultiModule.
 
@@ -38,6 +37,7 @@ class MultiModule(ModuleBase):
         self.module_list = module_list
 
         self._is_valid()
+        super().__init__()
 
     def _is_valid(self) -> None:
         if not isinstance(self.label, str):
@@ -55,9 +55,10 @@ class MultiModule(ModuleBase):
                 )
 
     def layout(self) -> html.Div:
+        """Create a dropdown and one container per module, showing the first module."""
         module_divs = [
             html.Div(
-                self.module_layout,
+                module.module_layout,
                 className="multimodule-content",
                 id=f"{self.module_number}-multimodule-module-{i}",
                 style={"display": "block" if i == 0 else "none"},
@@ -87,7 +88,6 @@ class MultiModule(ModuleBase):
         logger.debug("Generated layout.")
         return layout
 
-
     def module_callbacks(self) -> None:
         """Define the callbacks for the MultiModule module."""
 
@@ -104,4 +104,3 @@ class MultiModule(ModuleBase):
                 {"display": "block"} if i == selected_index else {"display": "none"}
                 for i in range(len(self.module_list))
             ]
-

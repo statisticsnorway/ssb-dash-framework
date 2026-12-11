@@ -14,11 +14,11 @@ from ssb_dash_framework import config_parser_yaml
 from ssb_dash_framework import main_layout
 
 # 1. Read the app config. It sets up the app and the variable selector.
-config_path = Path(__file__).parent / "app.yaml"
+config_path = Path(__file__).parent / "base.yaml"
 config = AppConfig(**config_parser_yaml(str(config_path)))
 app, tab_list, window_list = build_app_from_config(config)
 
-# 2. Some example data. In your own app you would read your own data, preferably using get_connection() as explained...
+# 2. Some example data. In your own app you read your own data, see "Use your own data".
 data = pd.DataFrame(
     {
         "aar": ["2024", "2024", "2024", "2025", "2025", "2025"],
@@ -41,7 +41,7 @@ def turnover_over_time(orgnr: str) -> go.Figure:
     return px.line(selected, x="aar", y="omsetning", title=f"Turnover for {orgnr}")
 
 
-# 4. Add modules in Python.
+# 4. Add modules.
 tab_list.append(
     FigureDisplay(
         label="Turnover per unit",
@@ -60,13 +60,14 @@ window_list.append(
     )
 )
 
-# 5. Build the layout and start the app.
+# 5. Build the layout.
 app.layout = main_layout(
     window_list=window_list,
     tab_list=tab_list,
     default_values={"aar": "2025", "orgnr": "111111111"},
 )
 
+# 6. Start the app.
 if __name__ == "__main__":
     app.run(
         debug=False,

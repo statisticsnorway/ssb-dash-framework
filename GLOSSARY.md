@@ -11,18 +11,26 @@ The shared pieces every app is built on: the variable selector, `app_setup()`, `
 _Avoid_: Frame, framework, base
 
 **App skeleton**:
-The smallest working app file: the core components wired together and started, with no modules or only one.
+The smallest working app: an app config with the app settings and the variable selector, and an app file that builds and starts it, with no modules.
 _Avoid_: Frame, boilerplate, template
 
 **App config**:
 A YAML file that describes an app: its app settings, its variable selector and which modules it shows as tabs or windows.
 _Avoid_: Config file, settings file
 
+**App file**:
+The Python file that reads the app config, sets the connection, adds the modules that need Python and starts the app.
+_Avoid_: Main file, script
+
 ### Modules
 
 **Module**:
 A self-contained piece of functionality added to an app, such as a table, a figure or an editor.
 _Avoid_: Component, plugin, widget
+
+**Building block**:
+A module that shows a single figure or table, or arranges other modules, and gets its content from functions you write in Python.
+_Avoid_: Component, widget, wrapper
 
 **Tab**:
 A module shown in the row of tabs at the top of the app.
