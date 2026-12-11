@@ -265,6 +265,16 @@ with get_connection() as conn:
     print(conn.list_tables())
 ```
 
+With `set_parquedit_connection()`, `list_tables()` fails with
+`'DuckDBPyConnection' object has no attribute 'fetch_arrow_table'` (see
+[known bug 24](../known_bugs.md#24-list_tables-and-consql-fail-with-parquedit)). Use this
+instead:
+
+```python
+with get_connection() as conn:
+    print(conn.raw_sql("SHOW TABLES").fetchall())
+```
+
 ## Next steps
 
 - [Show your own figures and tables with building blocks](building_blocks.md)

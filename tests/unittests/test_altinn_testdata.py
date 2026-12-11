@@ -12,8 +12,11 @@ EXPECTED_TABLES = {
 
 
 def test_all_testdata_tables_are_available() -> None:
+    # Looks up each table instead of calling conn.list_tables(), which ibis 12
+    # breaks on duckdb>=2 (see known bug about list_tables on ParquEdit).
     with get_connection() as conn:
-        assert EXPECTED_TABLES <= set(conn.list_tables())
+        for table_name in sorted(EXPECTED_TABLES):
+            conn.table(table_name)
 
 
 def test_data_survives_between_connections() -> None:
