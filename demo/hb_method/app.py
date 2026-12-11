@@ -1,10 +1,12 @@
 """Runnable HB demo with the Altinn adapter and the framework DataEditor."""
 
 import os
+import shutil
 import sqlite3
 import tempfile
 from collections.abc import Generator
 from collections.abc import Iterator
+from contextlib import closing
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +50,7 @@ from ssb_dash_framework.setup.variableselector import TimeUnit
 from ssb_dash_framework.setup.variableselector import TimeUnitType
 from ssb_dash_framework.setup.variableselector import VariableSelector
 from ssb_dash_framework_testdata.altinn import build_db
+from ssb_dash_framework_testdata.altinn import seed_altinn
 
 PORT = 8072
 HB_DEMO_FORM = "RA-0745"
@@ -352,7 +355,7 @@ def _hb_demo_connection(
 
 def _seed_hb_demo_records(database_path: Path) -> None:
     """Extend the bundled Altinn fixture with a deterministic HB candidate."""
-    with sqlite3.connect(database_path) as connection:
+    with closing(sqlite3.connect(database_path)) as connection, connection:
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS datatyper (
@@ -495,8 +498,14 @@ def _seed_hb_demo_records(database_path: Path) -> None:
 def _create_hb_demo_database() -> BaseBackend:
     """Load the bundled fixture and synthetic records into process-local SQLite."""
     with tempfile.TemporaryDirectory(prefix="ssb_dash_framework_hb_seed_") as folder:
+        testdata_dir = Path(folder) / "testdata"
+        testdata_dir.mkdir()
+        for schema_file in build_db.TESTDATA_DIR.glob("schema_*.sql"):
+            shutil.copy(schema_file, testdata_dir)
+        seed_altinn.generate(extra_units=0, out_dir=testdata_dir / "data")
+
         seed_path = Path(folder) / "hb_demo_seed.sqlite"
-        build_db.seed_sqlite(seed_path)
+        build_db.seed_sqlite(seed_path, testdata_dir)
         _seed_hb_demo_records(seed_path)
 
         database = ibis.sqlite.connect(":memory:")
