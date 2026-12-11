@@ -410,7 +410,6 @@ IFRS_RESULTAT_POSTS = {
     "8902.4",
     "8909.1",
     "8909.2",
-    "sumResultatkomponentForIFRSForetak",
 }
 
 
@@ -422,13 +421,10 @@ def apply_ifrs_filter(df: pd.DataFrame, toggle_ifrs: list[str] | None) -> pd.Dat
     if "show_ifrs" in (toggle_ifrs or []):
         return df
 
-    hide_posts = IFRS_RESULTAT_POSTS | {"UI_SUM_8900_8999"}
+    hide_posts = IFRS_RESULTAT_POSTS
     is_ifrs_post = df["post"].astype(str).isin(hide_posts)
-    is_ifrs_header = (
-        df["beskrivelse"].astype(str).eq("Resultatkomponent for IFRS foretak")
-    )
 
-    return df[~(is_ifrs_post | is_ifrs_header)].copy()
+    return df[~(is_ifrs_post)].copy()
 
 
 def apply_petroleum_filter(
@@ -2665,7 +2661,6 @@ class Naeringsspesifikasjon(ModuleBase):
                                                 ),
                                             ],
                                         ),
-                                        html.Div(style={"height": "24px"}),
                                     ],
                                 ),
                                 dcc.Tab(
@@ -2727,7 +2722,6 @@ class Naeringsspesifikasjon(ModuleBase):
                                                 ),
                                             ],
                                         ),
-                                        html.Div(style={"height": "24px"}),
                                     ],
                                 ),
                                 dcc.Tab(
@@ -2857,7 +2851,6 @@ class Naeringsspesifikasjon(ModuleBase):
                                                 )
                                             ],
                                         ),
-                                        html.Div(style={"height": "24px"}),
                                     ],
                                 ),
                                 dcc.Tab(
@@ -2997,7 +2990,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                     ],
                                 ),
                             ],
-                            className="ssb-tabs mb-3",
+                            className="ssb-tabs",
                             style={
                                 "width": "100%",
                             },
