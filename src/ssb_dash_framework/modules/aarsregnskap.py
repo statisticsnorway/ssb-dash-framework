@@ -41,7 +41,7 @@ class Aarsregnskap(ModuleBase):
         self.label = "Årsregnskap"
         self.icon = DashIconify(icon="feather:file-text", width=24)
         self._is_valid()
-        super().__init__()
+        super().__init__(desktop_window=True)
 
     def _is_valid(self) -> None:
         """Validates the presence of required variables in VariableSelector.
@@ -293,9 +293,9 @@ class Aarsregnskap(ModuleBase):
                     pdf_bytes = f.read()
 
                 if len(pdf_bytes) > MAX_SIZE:
-                    import fitz  # pymupdf
+                    import pymupdf
 
-                    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+                    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
                     images = []
                     for page in doc:
                         pix = page.get_pixmap(dpi=72)

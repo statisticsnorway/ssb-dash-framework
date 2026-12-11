@@ -43,8 +43,11 @@ DEFAULT_FROM_YAML_IGNORED_ARGS = {"as_type", "window_scrollable"}
 INTRO = """\
 # YAML configuration reference
 
-An app can be configured with a yaml file instead of Python code. This page lists
-every class that can be created from yaml, and which arguments each class accepts.
+YAML can be used to configure parts of the app: the app settings, the variable
+selector and many of the modules. This page lists every class that can be created from
+yaml, and which arguments each class accepts. See
+[How YAML and Python fit together](guides/getting_started.md#how-yaml-and-python-fit-together)
+for how the yaml file and the Python file of an app work together.
 
 ## Key concepts
 
@@ -367,8 +370,10 @@ def render_class(cls: type) -> str:
 
     if not is_registered:
         lines += [
-            f"Not selected with `type`. Created with `{cls.__name__}.from_yaml(...)`"
-            " or from the matching section of the app config.",
+            (
+                f"Not selected with `type`. Created with `{cls.__name__}.from_yaml(...)`"
+                " or from the matching section of the app config."
+            ),
             "",
         ]
 
