@@ -1299,7 +1299,7 @@ ssb-dropdown
   border-radius: 0;
   min-height: 44px;
   max-width: 350px;
-  min-width: 230px;
+  min-width: 150px;
   font-size: 16px;
 }
 
@@ -1724,6 +1724,16 @@ Dash override for ssb-input
   font-size: 14px;
   margin-bottom: 4px;
   line-height: 1.2;
+}
+
+.ssb-input label,
+.ssb-dropdown-card .input-label {
+  color: #162327;
+  font-family: "Roboto", sans-serif !important;
+  font-size: 14px;
+  font-weight: normal;
+  line-height: 1.2;
+  margin-bottom: 4px;
 }
 
 .ssb-input {
@@ -5450,11 +5460,6 @@ body.dark-mode .desktop-snap-assist-thumbnail {
   color: #1a9d49;
 }
 
-/* ============================================================
-   CUSTOM VIEW TABS (AUTO-FIT WIDTH & SMALLER TEXT)
-   ============================================================ */
-
-/* Custom view tabs: auto-fit width, smaller text */
 .ssb-tabs--custom-view,
 .ssb-tabs--custom-view .tab-container {
   display: flex;
@@ -5469,4 +5474,11 @@ body.dark-mode .desktop-snap-assist-thumbnail {
   padding: 12px 0;
   margin-right: 0;
   text-align: center;
+}
+
+.ssb-chart-title {
+    font-family: "Roboto", sans-serif;
+    font-size: 18px;
+    font-weight: bold;
+    color: #21383A;
 }

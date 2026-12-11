@@ -100,7 +100,6 @@ class NspekControlView(ModuleBase):
                             width="auto",
                             style={"display": "none"},
                         ),
-                        dbc.Col(html.P(id=f"{self.module_number}-kontroll-var")),
                     ],
                     className="g-2 mb-2",
                 ),
@@ -124,7 +123,7 @@ class NspekControlView(ModuleBase):
                                         "rowHeight": 30,
                                         "loading": False,
                                     },
-                                    style={"height": "500px"},
+                                    style={"height": "290px"},
                                 ),
                                 style={"flexShrink": 0},
                                 width=12,
@@ -154,7 +153,7 @@ class NspekControlView(ModuleBase):
                                         "rowHeight": 30,
                                         "loading": False,
                                     },
-                                    style={"height": "500px"},
+                                    style={"height": "700px"},
                                 ),
                                 width=12,
                             ),
@@ -164,19 +163,24 @@ class NspekControlView(ModuleBase):
             ],
         )
 
-    def _create_column_defs(self, df):
+    def _create_column_defs(self, df, hide_control_fields=False):
         wide = {
             "skildring": 4,
+            "navn": 2,
         }
 
         fixed = {
             "aar": 100,
+            "ident": 100,
             "tema": 100,
             "sist_kjoert": 140,
             "aktiv": 100,
             "utslag": 80,
             "verdi": 160,
             "kontrollid": 220,
+            "org_form": 120,
+            "sn2025_1": 120,
+            "sektor_2014": 120,
         }
 
         centered = {
@@ -186,7 +190,13 @@ class NspekControlView(ModuleBase):
         hidden = {
             "foretak",
             "utslag",
+            "sekvensnummer",
+            "sn07_1",
+            "undersektor_2014",
         }
+
+        if hide_control_fields:
+            hidden.update({"aar", "kontrollid"})
 
         headers = {
             "aar": "År",
@@ -196,6 +206,7 @@ class NspekControlView(ModuleBase):
             "sist_kjoert": "Sist kjørt",
             "sekvensnummer": "Sekvens",
             "ident": "Orgnr",
+            "navn": "Navn",
             "utslag": "Utslag",
             "aktiv": "Aktiv",
             "verdi": "Avvik",
@@ -209,7 +220,6 @@ class NspekControlView(ModuleBase):
         columns = []
 
         for col in df.columns:
-
             col_def = {
                 "headerName": headers.get(col, col),
                 "field": col,
@@ -233,6 +243,9 @@ class NspekControlView(ModuleBase):
                     "function": "params.value == null ? '' : d3.format(',.0f')(params.value).replace(/,/g, ' ')"
                 }
 
+            if col == "aktiv":
+                col_def["cellDataType"] = "boolean"
+
             columns.append(col_def)
 
         if columns:
@@ -242,13 +255,6 @@ class NspekControlView(ModuleBase):
         return columns
 
     def module_callbacks(self) -> None:
-
-        @callback(
-            Output(f"{self.module_number}-kontroll-var", "children"),
-            *self.variableselector.get_input(self.time_units),
-        )
-        def show_vars(*args):
-            return f"valgte variabler: {dict(zip(self.time_units, args, strict=False))}"
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
@@ -349,7 +355,10 @@ class NspekControlView(ModuleBase):
 
             df["foretak"] = df["ident"]
 
-            columns = self._create_column_defs(df)
+            if "aktiv" in df.columns:
+                df["aktiv"] = df["aktiv"].astype(bool)
+
+            columns = self._create_column_defs(df, hide_control_fields=True)
 
             if not current_filter_model:
                 filter_model = {
