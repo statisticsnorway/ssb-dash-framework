@@ -2244,183 +2244,6 @@ class Naeringsspesifikasjon(ModuleBase):
                             backdrop=False,
                             className="ssb-modal ssb-modal-comment",
                         ),
-                        dbc.Modal(
-                            [
-                                dbc.ModalHeader(
-                                    dbc.ModalTitle("Kommentarer"),
-                                ),
-                                dbc.ModalBody(
-                                    [
-                                        html.H5("Generell kommentar", className="ssb-chart-title mt-3 mb-3"),
-                                        html.Div(
-                                            [
-                                                dbc.Row(
-                                                    [
-                                                        dbc.Col(
-                                                            dbc.Button(
-                                                                "Historikk",
-                                                                id="btn-generell-kommentar-historikk",
-                                                                className="ssb-btn primary-btn",
-                                                            ),
-                                                            width="auto",
-                                                        ),
-                                                        dbc.Col(
-                                                            self.create_info_card(
-                                                                title="Endret av:",
-                                                                component_id="nspek-info-card-endret-av",
-                                                                var_type="text",
-                                                            ),
-                                                            width=2,
-                                                        ),
-                                                        dbc.Col(
-                                                            self.create_info_card(
-                                                                title="Dato:",
-                                                                component_id="nspek-info-card-endret-dato",
-                                                                var_type="text",
-                                                            ),
-                                                            width=2,
-                                                        ),
-                                                        dbc.Col(
-                                                            dbc.Button(
-                                                                "Lagre",
-                                                                id="btn-save-kommentar",
-                                                                disabled=not self.can_write,
-                                                                className="ssb-btn primary-btn",
-                                                            ),
-                                                            width="auto",
-                                                        ),
-                                                    ],
-                                                    className="g-2 mb-2 justify-content-end align-items-end",
-                                                ),
-                                                html.Div(
-                                                    className="ssb-text-area",
-                                                    children=[
-                                                        dcc.Textarea(
-                                                            id="kommentar-text",
-                                                            placeholder="Skriv kommentar her...",
-                                                            className="comment-textarea",
-                                                            style={
-                                                                "width": "100%",
-                                                                "height": "400px",
-                                                                "padding": "10px 12px",
-                                                            },
-                                                        ),
-                                                    ],
-                                                ),
-                                            ],
-                                            className="mb-5",
-                                        ),
-                                        html.H5("Feltkommentar", className="ssb-chart-title mt-4 mb-3"),
-                                        html.Div(
-                                            [
-                                                dbc.Row(
-                                                    [
-                                                        dbc.Col(
-                                                            self.create_checkbox(
-                                                                component_id="toggle-show-inactive",
-                                                                label="Vis inaktive kommentarer",
-                                                                value="show_inactive",
-                                                                checked=False,
-                                                            ),
-                                                            width="auto",
-                                                        ),
-                                                    ],
-                                                    align="center",
-                                                    className="g-2 mb-2 justify-content-end align-items-end",
-                                                ),
-                                                AgGrid(
-                                                    id="nspek-feltkommentar-grid",
-                                                    className="ag-theme-alpine ag-theme-ssb mb-2",
-                                                    columnDefs=[
-                                                        {"field": "id", "hide": True},
-                                                        {
-                                                            "field": "felt",
-                                                            "headerName": "Felt",
-                                                            "width": 120,
-                                                        },
-                                                        {
-                                                            "field": "kommentar",
-                                                            "flex": 1,
-                                                        },
-                                                        {
-                                                            "field": "opprettet_av",
-                                                            "width": 120,
-                                                        },
-                                                        {
-                                                            "field": "opprettet",
-                                                            "width": 150,
-                                                        },
-                                                        {
-                                                            "field": "aktiv",
-                                                            "width": 70,
-                                                            "editable": self.can_write,
-                                                            "cellDataType": "boolean",
-                                                        },
-                                                    ],
-                                                    rowData=[],
-                                                    dashGridOptions={
-                                                        "rowSelection": "single",
-                                                        "animateRows": True,
-                                                    },
-                                                    getRowStyle=self.get_row_style_active_comment(),
-                                                    style={
-                                                        "height": "300px",
-                                                        "width": "100%",
-                                                    },
-                                                ),
-                                                dbc.Row(
-                                                    [
-                                                        dbc.Col(
-                                                            self.create_info_card(
-                                                                title="Felt",
-                                                                component_id="input-felt",
-                                                                var_type="number",
-                                                            ),
-                                                            width=1,
-                                                        ),
-                                                        dbc.Col(
-                                                            self.create_info_card(
-                                                                title="Legg inn ny feltkommentar",
-                                                                component_id="input-felt-kommentar",
-                                                                var_type="text",
-                                                            ),
-                                                            width=True,
-                                                        ),
-                                                        dbc.Col(
-                                                            dbc.Button(
-                                                                "Lagre",
-                                                                id="btn-save-feltkommentar",
-                                                                className="ssb-btn primary-btn",
-                                                            ),
-                                                            width="auto",
-                                                        ),
-                                                    ],
-                                                    className="g-2 mb-2 justify-content-end align-items-end",
-                                                ),
-                                            ]
-                                        ),
-                                    ],
-                                    className="p-3",
-                                ),
-                                dbc.ModalFooter(
-                                    dbc.Button(
-                                        "Lukk",
-                                        id="btn-lukk-kommentarer",
-                                        className="ssb-btn primary-btn",
-                                    )
-                                ),
-                            ],
-                            id="modal-kommentarer",
-                            is_open=False,
-                            size="xl",
-                            scrollable=True,
-                            centered=False,
-                            className="ssb-modal",
-                            style={
-                                "maxWidth": "100vw",
-                                "width": "100vw",
-                            },
-                        ),
                     ],
                     style={"marginBottom": "10px"},
                 ),
@@ -2988,6 +2811,184 @@ class Naeringsspesifikasjon(ModuleBase):
                             "height": "100%",
                             "minHeight": 0,
                             "minWidth": 0,
+                        },
+                    ),
+                ],
+            ),
+            create_desktop_window(
+                module_id="kommentarer",
+                icon=DashIconify(icon="feather:message-square", width=24),
+                title=html.Span(
+                    "Kommentarer",
+                    id="modal-kommentarer-title",
+                    className="modal-title-text",
+                ),
+                open_button_id="btn-vis-kommentarer",
+                width="1200px",
+                height="800px",
+                children=[
+                    html.Div(
+                        [
+                            html.H5(
+                                "Generell kommentar",
+                                className="ssb-chart-title mt-3 mb-3",
+                            ),
+                            html.Div(
+                                [
+                                    dbc.Row(
+                                        [
+                                            dbc.Col(
+                                                dbc.Button(
+                                                    "Historikk",
+                                                    id="btn-generell-kommentar-historikk",
+                                                    className="ssb-btn primary-btn",
+                                                ),
+                                                width="auto",
+                                            ),
+                                            dbc.Col(
+                                                self.create_info_card(
+                                                    title="Endret av:",
+                                                    component_id="nspek-info-card-endret-av",
+                                                    var_type="text",
+                                                ),
+                                                width=2,
+                                            ),
+                                            dbc.Col(
+                                                self.create_info_card(
+                                                    title="Dato:",
+                                                    component_id="nspek-info-card-endret-dato",
+                                                    var_type="text",
+                                                ),
+                                                width=2,
+                                            ),
+                                            dbc.Col(
+                                                dbc.Button(
+                                                    "Lagre",
+                                                    id="btn-save-kommentar",
+                                                    disabled=not self.can_write,
+                                                    className="ssb-btn primary-btn",
+                                                ),
+                                                width="auto",
+                                            ),
+                                        ],
+                                        className="g-2 mb-2 justify-content-end align-items-end",
+                                    ),
+                                    html.Div(
+                                        className="ssb-text-area",
+                                        children=[
+                                            dcc.Textarea(
+                                                id="kommentar-text",
+                                                placeholder="Skriv kommentar her...",
+                                                className="comment-textarea",
+                                                style={
+                                                    "width": "100%",
+                                                    "height": "400px",
+                                                    "padding": "10px 12px",
+                                                },
+                                            ),
+                                        ],
+                                    ),
+                                ],
+                                className="mb-5",
+                            ),
+                            html.H5(
+                                "Feltkommentar",
+                                className="ssb-chart-title mt-4 mb-3",
+                            ),
+                            html.Div(
+                                [
+                                    dbc.Row(
+                                        [
+                                            dbc.Col(
+                                                self.create_checkbox(
+                                                    component_id="toggle-show-inactive",
+                                                    label="Vis inaktive kommentarer",
+                                                    value="show_inactive",
+                                                    checked=False,
+                                                ),
+                                                width="auto",
+                                            ),
+                                        ],
+                                        align="center",
+                                        className="g-2 mb-2 justify-content-end align-items-end",
+                                    ),
+                                    AgGrid(
+                                        id="nspek-feltkommentar-grid",
+                                        className="ag-theme-alpine ag-theme-ssb mb-2",
+                                        columnDefs=[
+                                            {"field": "id", "hide": True},
+                                            {
+                                                "field": "felt",
+                                                "headerName": "Felt",
+                                                "width": 120,
+                                            },
+                                            {
+                                                "field": "kommentar",
+                                                "flex": 1,
+                                            },
+                                            {
+                                                "field": "opprettet_av",
+                                                "width": 120,
+                                            },
+                                            {
+                                                "field": "opprettet",
+                                                "width": 150,
+                                            },
+                                            {
+                                                "field": "aktiv",
+                                                "width": 70,
+                                                "editable": self.can_write,
+                                                "cellDataType": "boolean",
+                                            },
+                                        ],
+                                        rowData=[],
+                                        dashGridOptions={
+                                            "rowSelection": "single",
+                                            "animateRows": True,
+                                        },
+                                        getRowStyle=self.get_row_style_active_comment(),
+                                        style={
+                                            "height": "300px",
+                                            "width": "100%",
+                                        },
+                                    ),
+                                    dbc.Row(
+                                        [
+                                            dbc.Col(
+                                                self.create_info_card(
+                                                    title="Felt",
+                                                    component_id="input-felt",
+                                                    var_type="number",
+                                                ),
+                                                width=1,
+                                            ),
+                                            dbc.Col(
+                                                self.create_info_card(
+                                                    title="Legg inn ny feltkommentar",
+                                                    component_id="input-felt-kommentar",
+                                                    var_type="text",
+                                                ),
+                                                width=True,
+                                            ),
+                                            dbc.Col(
+                                                dbc.Button(
+                                                    "Lagre",
+                                                    id="btn-save-feltkommentar",
+                                                    className="ssb-btn primary-btn",
+                                                ),
+                                                width="auto",
+                                            ),
+                                        ],
+                                        className="g-2 mb-2 justify-content-end align-items-end",
+                                    ),
+                                ]
+                            ),
+                        ],
+                        className="p-3",
+                        style={
+                            "width": "100%",
+                            "height": "100%",
+                            "overflowY": "auto",
                         },
                     ),
                 ],
@@ -4293,18 +4294,6 @@ class Naeringsspesifikasjon(ModuleBase):
                     return ["show_ifrs"]
 
             return []
-
-        @callback(
-            Output("modal-kommentarer", "is_open"),
-            Input("btn-vis-kommentarer", "n_clicks"),
-            Input("btn-lukk-kommentarer", "n_clicks"),
-            prevent_initial_call=True,
-        )
-        def toggle_kommentar_modal(open_clicks, close_clicks):
-            if ctx.triggered_id == "btn-vis-kommentarer":
-                return True
-
-            return False
 
         @callback(
             Output("modal-generell-kommentar-historikk", "is_open"),
