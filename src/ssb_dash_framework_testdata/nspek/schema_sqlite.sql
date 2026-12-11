@@ -94,6 +94,7 @@ CREATE TABLE IF NOT EXISTS kontrollutslag (
     kontrollid VARCHAR,
     sekvensnummer INTEGER,
     orgnr VARCHAR,
+    navn VARCHAR,
     utslag BOOLEAN,
     verdi VARCHAR,
     aktiv BOOLEAN,

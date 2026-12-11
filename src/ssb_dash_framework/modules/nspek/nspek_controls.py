@@ -84,6 +84,7 @@ class NspekControls(ControlFrameworkBase):
                     kontrollid,
                     sekvensnummer,
                     orgnr as ident,
+                    navn,
                     aktiv,
                     utslag,
                     verdi,

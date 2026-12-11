@@ -44,6 +44,7 @@ KONTROLLUTSLAG_COLUMNS = [
     "kontrollid",
     "sekvensnummer",
     "orgnr",
+    "navn",
     "utslag",
     "verdi",
     "aktiv",
@@ -289,6 +290,7 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
 
     expected_columns = [
         "ident",
+        "navn",
         "org_form",
         "sn2025_1",
         "sn07_1",
@@ -306,6 +308,7 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
 
     rename_map = {
         "org_nr": "ident",
+        "navn": "navn",
         "org_form": "org_form",
         "sn2025_1": "sn2025_1",
         "nace1_sn07": "sn07_1",
@@ -363,6 +366,7 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
 
         rename_sqlite = {
             "orgnr": "ident",
+            "navn": "navn",
             "org_form": "org_form",
             "sn2025_1": "sn2025_1",
             "sn07_1": "sn07_1",
@@ -400,6 +404,7 @@ def enrich_with_bof(
     if bof_df.empty:
         df = df_kontrollutslag.copy()
         for col in [
+            "navn",
             "org_form",
             "sn2025_1",
             "sn07_1",

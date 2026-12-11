@@ -275,18 +275,18 @@ def add_ui_sums(df: pd.DataFrame, structure: dict) -> pd.DataFrame:
         "UI_SUM_2100_2299": "sumLangsiktigGjeld",
         "UI_SUM_2300_2999": "sumKortsiktigGjeld",
         "UI_SUM_2000_2999": "sumGjeldOgEgenkapital",
-        #"UI_SUM_3000_3399": "3300",
-        #"UI_SUM_3400_3999": "3911",
-        #"UI_SUM_4000_4999": "4995",
-        #"UI_SUM_5000_5999": "5950",
-        #"UI_SUM_6000_7999": "7913",
+        # "UI_SUM_3000_3399": "3300",
+        # "UI_SUM_3400_3999": "3911",
+        # "UI_SUM_4000_4999": "4995",
+        # "UI_SUM_5000_5999": "5950",
+        # "UI_SUM_6000_7999": "7913",
         "UI_SUM_3000_3999": "sumDriftsinntekt",
         "UI_SUM_4000_7999": "sumDriftskostnad",
         "UI_SUM_8000_8099": "sumFinansinntekt",
         "UI_SUM_8100_8299": "sumFinanskostnad",
         "UI_SUM_8300_8899": "sumSkattekostnad",
-        #"": "sumSkattekostnad",
-        #"UI_SUM_8000_8899": "sumSkattekostnad",
+        # "": "sumSkattekostnad",
+        # "UI_SUM_8000_8899": "sumSkattekostnad",
         "UI_SUM_3000_8899": "aarsresultat",
         "UI_SUM_8900_8999": "sumResultatkomponentForIFRSForetak",
         "UI_SUM_3000_8999": "totalresultat",
@@ -414,9 +414,7 @@ IFRS_RESULTAT_POSTS = {
 }
 
 
-def apply_ifrs_filter(
-    df: pd.DataFrame, toggle_ifrs: list[str] | None
-) -> pd.DataFrame:
+def apply_ifrs_filter(df: pd.DataFrame, toggle_ifrs: list[str] | None) -> pd.DataFrame:
     """Filters IFRS-related resultatkomponent rows (IFRS_RESULTAT_POSTS, section header, and UI sum) based on user toggle in UI checkbox.
 
     Example use: apply_ifrs_filter(df, ["show_ifrs"])
@@ -541,8 +539,8 @@ def get_versions(conn, ident: str, aar: str) -> pd.DataFrame:
     df["label"] = (
         "v"
         + df["versjon_nr"].astype(str)
-        + " – "
-        + pd.to_datetime(df["dato_mottatt"], format="ISO8601", utc=True).dt.strftime("%Y-%m-%d %H:%M")
+        # + " – "
+        # + pd.to_datetime(df["dato_mottatt"], format="ISO8601", utc=True).dt.strftime("%Y-%m-%d %H:%M")
     )
 
     return df
@@ -1460,7 +1458,9 @@ def get_latest_field_comments(conn, orgnr: str) -> dict:
         latest[felt] = {
             "kommentar": row["kommentar"] or "",
             "endret_dato": (
-                pd.to_datetime(row["opprettet"], format="ISO8601", utc=True).strftime("%Y-%m-%d %H:%M")
+                pd.to_datetime(row["opprettet"], format="ISO8601", utc=True).strftime(
+                    "%Y-%m-%d %H:%M"
+                )
                 if pd.notna(row["opprettet"])
                 else ""
             ),
@@ -1846,11 +1846,11 @@ def handle_regnskap_edit(
 class Naeringsspesifikasjon(ModuleBase):
     """The Naeringsspesifikasjon module lets you view the nspek/naeringsspesifikasjon for a specified foretak (var-ident)."""
 
-    _required_variables: ClassVar[
-        list[str]
-    ] = [  # Used for validating that the variable selector has the required variables set. These are hard-coded in the module_callbacks.
-        "foretak",
-    ]
+    _required_variables: ClassVar[list[str]] = (
+        [  # Used for validating that the variable selector has the required variables set. These are hard-coded in the module_callbacks.
+            "foretak",
+        ]
+    )
 
     def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
         """Explanation of module."""
@@ -1903,7 +1903,7 @@ class Naeringsspesifikasjon(ModuleBase):
     def create_dropdown_card(self, title: str, component_id: str):
         dropdown_card = html.Div(
             children=[
-                html.Span(title, className="dropdown-label"),
+                html.Label(title),
                 dcc.Dropdown(
                     id=component_id,
                     className="ssb-dropdown",
@@ -2078,34 +2078,15 @@ class Naeringsspesifikasjon(ModuleBase):
                                         component_id="nspek-info-card-aar",
                                         var_type="number",
                                     ),
-                                    width=2,
+                                    width=1,
                                 ),
-                                dbc.Col(
-                                    self.create_dropdown_card(
-                                        title="Versjon",
-                                        component_id="nspek-versjon-dropdown",
-                                    ),
-                                    width=4,
-                                ),
-                                dbc.Col(
-                                    self.create_dropdown_card(
-                                        title="Sammenlign med versjon / årgang",
-                                        component_id="nspek-versjon-dropdown-compare",
-                                    ),
-                                    width=4,
-                                ),
-                            ],
-                            className="g-2 align-items-end",
-                        ),
-                        dbc.Row(
-                            [
                                 dbc.Col(
                                     self.create_info_card(
                                         title="Navn",
                                         component_id="bof-info-card-navn",
                                         var_type="text",
                                     ),
-                                    width=4,
+                                    width=3,
                                 ),
                                 dbc.Col(
                                     self.create_info_card(
@@ -2117,36 +2098,39 @@ class Naeringsspesifikasjon(ModuleBase):
                                 ),
                                 dbc.Col(
                                     self.create_info_card(
-                                        title="Statuskode",
-                                        component_id="bof-info-card-statuskode",
+                                        title="Næringskode",
+                                        component_id="bof-info-card-naringskode25",
                                         var_type="text",
                                     ),
                                     width=1,
                                 ),
                                 dbc.Col(
-                                    self.create_info_card(
-                                        title="Næringskode SN25",
-                                        component_id="bof-info-card-naringskode25",
-                                        var_type="text",
+                                    self.create_dropdown_card(
+                                        title="Versjon",
+                                        component_id="nspek-versjon-dropdown",
                                     ),
                                     width=2,
                                 ),
                                 dbc.Col(
-                                    dbc.Button(
-                                        "Oppdater data",
-                                        id="btn-hent-data",
-                                        className="ssb-btn primary-btn",
+                                    self.create_dropdown_card(
+                                        title="Sammenlign med",
+                                        component_id="nspek-versjon-dropdown-compare",
                                     ),
                                     width=2,
                                 ),
-                                dbc.Col(
-                                    dbc.Button(
-                                        "Editeringslogg",
-                                        id="btn-vis-editeringslogg",
-                                        className="ssb-btn primary-btn",
-                                    ),
-                                    width=2,
-                                ),
+                            ],
+                            className="g-2 align-items-end",
+                        ),
+                        dbc.Row(
+                            [
+                                # dbc.Col(
+                                #    self.create_info_card(
+                                #        title="Statuskode",
+                                #        component_id="bof-info-card-statuskode",
+                                #        var_type="text",
+                                #    ),
+                                #   width=1,
+                                # ),
                             ],
                             className="g-2 mt-1 align-items-end",
                         ),
@@ -2428,138 +2412,14 @@ class Naeringsspesifikasjon(ModuleBase):
                             backdrop=False,
                             className="ssb-modal ssb-modal-comment",
                         ),
-                    ],
-                    style={"marginBottom": "10px"},
-                ),
-                dbc.Accordion(
-                    [
-                        dbc.AccordionItem(
-                            dbc.Row(
-                                children=[
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Næringskode SN07",
-                                            component_id="bof-info-card-naringskode07",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Typekode",
-                                            component_id="bof-info-card-typekode",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Kommune",
-                                            component_id="bof-info-card-kommunekode",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Sysselsatte",
-                                            component_id="bof-info-card-sysselsatte",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Sektorkode",
-                                            component_id="bof-info-card-sektorkode",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Undersektorkode",
-                                            component_id="bof-info-card-undersektorkode",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                ],
-                                className="bof-info-cards gy-2",
-                            ),
-                            title="BOF informasjon",
-                            className="ssb-accordion",
-                        ),
-                        dbc.AccordionItem(
-                            dbc.Row(
-                                children=[
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Virksomhetstype",
-                                            component_id="nspek-info-card-virksomhetstype",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Regeltype",
-                                            component_id="nspek-info-card-regeltypeforaarsregnskap",
-                                            var_type="text",
-                                        ),
-                                        width=4,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Type regnskapsplikt",
-                                            component_id="nspek-info-card-regnskapspliktstype",
-                                            var_type="text",
-                                        ),
-                                        width=3,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Skjønnslignet av SKE",
-                                            component_id="nspek-info-card-skjoennslignet",
-                                            var_type="text",
-                                        ),
-                                        width=3,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Startdato",
-                                            component_id="nspek-info-card-start",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Sluttdato",
-                                            component_id="nspek-info-card-slutt",
-                                            var_type="text",
-                                        ),
-                                        width=2,
-                                    ),
-                                    dbc.Col(width=5),  # tom spacer
-                                    dbc.Col(
-                                        self.create_info_card(
-                                            title="Konstruert",
-                                            component_id="nspek-info-card-konstruert",
-                                            var_type="text",
-                                        ),
-                                        width=3,
-                                    ),
-                                ],
-                                className="nspek-info-cards gy-2",
-                            ),
-                            title="NSPEK informasjon",
-                            className="ssb-accordion",
-                        ),
-                        dbc.AccordionItem(
-                            dbc.Accordion(
-                                [
-                                    dbc.AccordionItem(
+                        dbc.Modal(
+                            [
+                                dbc.ModalHeader(
+                                    dbc.ModalTitle("Kommentarer"),
+                                ),
+                                dbc.ModalBody(
+                                    [
+                                        html.H5("Generell kommentar", className="ssb-chart-title mt-3 mb-3"),
                                         html.Div(
                                             [
                                                 dbc.Row(
@@ -2609,17 +2469,16 @@ class Naeringsspesifikasjon(ModuleBase):
                                                             className="comment-textarea",
                                                             style={
                                                                 "width": "100%",
-                                                                "height": "200px",
+                                                                "height": "400px",
                                                                 "padding": "10px 12px",
                                                             },
                                                         ),
                                                     ],
                                                 ),
-                                            ]
+                                            ],
+                                            className="mb-5",
                                         ),
-                                        title="Generell kommentar",
-                                    ),
-                                    dbc.AccordionItem(
+                                        html.H5("Feltkommentar", className="ssb-chart-title mt-4 mb-3"),
                                         html.Div(
                                             [
                                                 dbc.Row(
@@ -2672,7 +2531,10 @@ class Naeringsspesifikasjon(ModuleBase):
                                                         "animateRows": True,
                                                     },
                                                     getRowStyle=self.get_row_style_active_comment(),
-                                                    style={"height": "300px"},
+                                                    style={
+                                                        "height": "300px",
+                                                        "width": "100%",
+                                                    },
                                                 ),
                                                 dbc.Row(
                                                     [
@@ -2705,285 +2567,481 @@ class Naeringsspesifikasjon(ModuleBase):
                                                 ),
                                             ]
                                         ),
-                                        title="Feltkommentar",
-                                    ),
-                                ],
-                                always_open=True,
-                                start_collapsed=False,
-                                className="ssb-nested-accordion",
-                            ),
-                            title="Kommentarer",
-                            className="ssb-accordion",
+                                    ],
+                                    className="p-3",
+                                ),
+                                dbc.ModalFooter(
+                                    dbc.Button(
+                                        "Lukk",
+                                        id="btn-lukk-kommentarer",
+                                        className="ssb-btn primary-btn",
+                                    )
+                                ),
+                            ],
+                            id="modal-kommentarer",
+                            is_open=False,
+                            size="xl",
+                            scrollable=True,
+                            centered=False,
+                            className="ssb-modal",
+                            style={
+                                "maxWidth": "100vw",
+                                "width": "100vw",
+                            },
                         ),
                     ],
-                    always_open=True,
-                    start_collapsed=True,
-                    className="mb-2",
+                    style={"marginBottom": "10px"},
                 ),
-                dcc.Tabs(
-                    id="nspek-tabs",
-                    children=[
-                        dcc.Tab(
-                            label="Resultatregnskap",
-                            value="Resultat",
+                html.Div(
+                    [
+                        dcc.Tabs(
+                            id="nspek-tabs",
                             children=[
-                                dbc.Row(
-                                    [
-                                        dbc.Col(
-                                            self.create_checkbox(
-                                                component_id="toggle-show-blank-values-resultat",
-                                                label="Vis blanke verdier",
-                                                value="show_blank",
-                                                checked=True,
-                                            ),
-                                            width="auto",
-                                        ),
-                                        dbc.Col(
-                                            self.create_checkbox(
-                                                component_id="toggle-show-petroleum-fields-resultat",
-                                                label="Vis petroleumsposter",
-                                                value="show_petroleum",
-                                                checked=False,
-                                            ),
-                                            width="auto",
-                                        ),
-                                        dbc.Col(
-                                            self.create_checkbox(
-                                                component_id="toggle-show-ifrs-fields-resultat",
-                                                label="Vis resultatkomponent IFRS",
-                                                value="show_ifrs",
-                                                checked=False,
-                                            ),
-                                            width="auto",
-                                        ),
-                                    ],
-                                    className="g-2 mb-2",
-                                ),
-                                dcc.Loading(
-                                    id="Resultatregnskap-loading",
-                                    type="default",
-                                    color="#00824D",
-                                    overlay_style={
-                                        "visibility": "visible",
-                                        "filter": "blur(2px)",
-                                    },
+                                dcc.Tab(
+                                    label="Resultatregnskap",
+                                    value="Resultat",
                                     children=[
-                                        AgGrid(
-                                            id="nspek-resultatdata-grid",
-                                            className="ag-theme-alpine ag-theme-ssb mb-2",
-                                            # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
-                                            defaultColDef={"resizable": True},
-                                            rowData=[],
-                                            columnDefs=[],
-                                            dashGridOptions={
-                                                "rowSelection": "single",
-                                                "enableCellTextSelection": True,
-                                                "enableBrowserTooltips": True,
-                                                "suppressScrollOnNewData": True,
-                                            },
-                                            # getRowStyle=self.get_row_style_with_comments(),
-                                            getRowStyle=self.get_row_style_ui_sums(),
-                                            style={
-                                                "height": "70vh",
-                                                "width": "100%",
-                                            },
-                                        ),
-                                    ],
-                                ),
-                                html.Div(style={"height": "24px"}),
-                            ],
-                        ),
-                        dcc.Tab(
-                            label="Balanseregnskap",
-                            value="Balanse",
-                            children=[
-                                dbc.Row(
-                                    [
-                                        dbc.Col(
-                                            self.create_checkbox(
-                                                component_id="toggle-show-blank-values-balanse",
-                                                label="Vis blanke verdier",
-                                                value="show_blank",
-                                                checked=True,
-                                            ),
-                                            width="auto",
-                                        ),
-                                        dbc.Col(
-                                            self.create_checkbox(
-                                                component_id="toggle-show-petroleum-fields-balanse",
-                                                label="Vis petroleumsposter",
-                                                value="show_petroleum",
-                                                checked=False,
-                                            ),
-                                            width="auto",
-                                        ),
-                                    ],
-                                    className="g-2 mb-2",
-                                ),
-                                dcc.Loading(
-                                    id="Balanseregnskap-loading",
-                                    type="default",
-                                    color="#00824D",
-                                    overlay_style={
-                                        "visibility": "visible",
-                                        "filter": "blur(2px)",
-                                    },
-                                    children=[
-                                        AgGrid(
-                                            id="nspek-balansedata-grid",
-                                            className="ag-theme-alpine ag-theme-ssb mb-2",
-                                            # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
-                                            defaultColDef={"resizable": True},
-                                            rowData=[],
-                                            columnDefs=[],
-                                            dashGridOptions={
-                                                "rowSelection": "single",
-                                                "enableCellTextSelection": True,
-                                                "enableBrowserTooltips": True,
-                                                "suppressScrollOnNewData": True,
-                                            },
-                                            # getRowStyle=self.get_row_style_with_comments(),
-                                            getRowStyle=self.get_row_style_ui_sums(),
-                                            style={
-                                                "height": "70vh",
-                                                "width": "100%",
-                                            },
-                                        ),
-                                    ],
-                                ),
-                                html.Div(style={"height": "24px"}),
-                            ],
-                        ),
-                        dcc.Tab(
-                            id="nspek-varelager-tab",
-                            label="Varelager",
-                            value="Varelager",
-                            className="nspek-varelager-tab",
-                            children=[
-                                dcc.Loading(
-                                    id="Varelager-loading",
-                                    type="default",
-                                    color="#00824D",
-                                    overlay_style={
-                                        "visibility": "visible",
-                                        "filter": "blur(2px)",
-                                    },
-                                    children=[
-                                        AgGrid(
-                                            id="nspek-varelager-grid",
-                                            className="ag-theme-alpine ag-theme-ssb mb-2",
-                                            # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
-                                            defaultColDef={"resizable": True},
-                                            rowData=[],
-                                            columnDefs=[],
-                                            dashGridOptions={
-                                                "rowSelection": "single",
-                                                "enableCellTextSelection": True,
-                                                "enableBrowserTooltips": True,
-                                                "suppressScrollOnNewData": True,
-                                            },
-                                            # getRowStyle=self.get_row_style_with_comments(),
-                                            # getRowStyle=self.get_row_style_ui_sums(),
-                                            style={
-                                                "height": "50vh",
-                                                "width": "100%",
-                                            },
-                                        ),
-                                    ],
-                                ),
-                            ],
-                        ),
-                        dcc.Tab(
-                            id="nspek-kontrollutslag-tab",
-                            label="Kontrollutslag",
-                            value="Kontrollutslag",
-                            className="nspek-kontrollutslag-tab",
-                            children=[
-                                dbc.Button(
-                                    "Kjør kontroller",
-                                    id="run-controls-btn",
-                                    n_clicks=0,
-                                    disabled=not self.can_write,
-                                    className="ssb-btn primary-btn mb-2",
-                                ),
-                                dcc.Loading(
-                                    id="kontrollutslag-loading",
-                                    type="default",
-                                    color="#00824D",
-                                    overlay_style={
-                                        "visibility": "visible",
-                                        "filter": "blur(2px)",
-                                    },
-                                    children=[
-                                        AgGrid(
-                                            id="nspek-kontrollutslag-grid",
-                                            className="ag-theme-alpine ag-theme-ssb mb-2",
-                                            defaultColDef={
-                                                "resizable": True,
-                                                "sortable": True,
-                                            },
-                                            columnDefs=[
-                                                {
-                                                    "field": "aar",
-                                                    "headerName": "År",
-                                                    "hide": True,
-                                                },
-                                                {
-                                                    "field": "kontrollid",
-                                                    "headerName": "Kontroll",
-                                                    "flex": 1,
-                                                    "minWidth": 250,
-                                                },
-                                                {
-                                                    "field": "tema",
-                                                    "headerName": "Tema",
-                                                    "flex": 1,
-                                                    "minWidth": 120,
-                                                },
-                                                {
-                                                    "field": "skildring",
-                                                    "headerName": "Beskrivelse",
-                                                    "flex": 4,
-                                                    "minWidth": 200,
-                                                },
-                                                {
-                                                    "field": "ident",
-                                                    "headerName": "Ident",
-                                                    "hide": True,
-                                                },
-                                                {
-                                                    "field": "utslag",
-                                                    "headerName": "Utslag",
-                                                    "hide": True,
-                                                },
-                                                {
-                                                    "field": "verdi",
-                                                    "headerName": "Avvik",
-                                                    "flex": 1,
-                                                    "minWidth": 160,
-                                                    "type": "numericColumn",
-                                                    "cellStyle": {"textAlign": "right"},
-                                                    "valueFormatter": {
-                                                        "function": "params.value == null ? '' : d3.format(',.0f')(params.value).replace(/,/g, ' ')"
-                                                    },
-                                                },
+                                        dbc.Row(
+                                            [
+                                                dbc.Col(
+                                                    self.create_checkbox(
+                                                        component_id="toggle-show-blank-values-resultat",
+                                                        label="Vis blanke verdier",
+                                                        value="show_blank",
+                                                        checked=True,
+                                                    ),
+                                                    width="auto",
+                                                ),
+                                                dbc.Col(
+                                                    self.create_checkbox(
+                                                        component_id="toggle-show-petroleum-fields-resultat",
+                                                        label="Vis petroleumsposter",
+                                                        value="show_petroleum",
+                                                        checked=False,
+                                                    ),
+                                                    width="auto",
+                                                ),
+                                                dbc.Col(
+                                                    self.create_checkbox(
+                                                        component_id="toggle-show-ifrs-fields-resultat",
+                                                        label="Vis resultatkomponent IFRS",
+                                                        value="show_ifrs",
+                                                        checked=False,
+                                                    ),
+                                                    width="auto",
+                                                ),
                                             ],
-                                            dashGridOptions={
-                                                "rowSelection": "single",
-                                                "animateRows": True,
+                                            className="g-2 mb-2",
+                                        ),
+                                        dcc.Loading(
+                                            id="Resultatregnskap-loading",
+                                            type="default",
+                                            color="#00824D",
+                                            overlay_style={
+                                                "visibility": "visible",
+                                                "filter": "blur(2px)",
                                             },
-                                            style={
-                                                "height": "50vh",
-                                                "width": "100%",
-                                            },
-                                        )
+                                            children=[
+                                                AgGrid(
+                                                    id="nspek-resultatdata-grid",
+                                                    className="ag-theme-alpine ag-theme-ssb mb-2",
+                                                    # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
+                                                    defaultColDef={"resizable": True},
+                                                    rowData=[],
+                                                    columnDefs=[],
+                                                    dashGridOptions={
+                                                        "rowSelection": "single",
+                                                        "enableCellTextSelection": True,
+                                                        "enableBrowserTooltips": True,
+                                                        "suppressScrollOnNewData": True,
+                                                        "rowHeight": 30,
+                                                    },
+                                                    # getRowStyle=self.get_row_style_with_comments(),
+                                                    getRowStyle=self.get_row_style_ui_sums(),
+                                                    style={
+                                                        "height": "70vh",
+                                                        "width": "100%",
+                                                    },
+                                                ),
+                                            ],
+                                        ),
+                                        html.Div(style={"height": "24px"}),
                                     ],
                                 ),
-                                html.Div(style={"height": "24px"}),
+                                dcc.Tab(
+                                    label="Balanseregnskap",
+                                    value="Balanse",
+                                    children=[
+                                        dbc.Row(
+                                            [
+                                                dbc.Col(
+                                                    self.create_checkbox(
+                                                        component_id="toggle-show-blank-values-balanse",
+                                                        label="Vis blanke verdier",
+                                                        value="show_blank",
+                                                        checked=True,
+                                                    ),
+                                                    width="auto",
+                                                ),
+                                                dbc.Col(
+                                                    self.create_checkbox(
+                                                        component_id="toggle-show-petroleum-fields-balanse",
+                                                        label="Vis petroleumsposter",
+                                                        value="show_petroleum",
+                                                        checked=False,
+                                                    ),
+                                                    width="auto",
+                                                ),
+                                            ],
+                                            className="g-2 mb-2",
+                                        ),
+                                        dcc.Loading(
+                                            id="Balanseregnskap-loading",
+                                            type="default",
+                                            color="#00824D",
+                                            overlay_style={
+                                                "visibility": "visible",
+                                                "filter": "blur(2px)",
+                                            },
+                                            children=[
+                                                AgGrid(
+                                                    id="nspek-balansedata-grid",
+                                                    className="ag-theme-alpine ag-theme-ssb mb-2",
+                                                    # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
+                                                    defaultColDef={"resizable": True},
+                                                    rowData=[],
+                                                    columnDefs=[],
+                                                    dashGridOptions={
+                                                        "rowSelection": "single",
+                                                        "enableCellTextSelection": True,
+                                                        "enableBrowserTooltips": True,
+                                                        "suppressScrollOnNewData": True,
+                                                        "rowHeight": 30,
+                                                    },
+                                                    # getRowStyle=self.get_row_style_with_comments(),
+                                                    getRowStyle=self.get_row_style_ui_sums(),
+                                                    style={
+                                                        "height": "70vh",
+                                                        "width": "100%",
+                                                    },
+                                                ),
+                                            ],
+                                        ),
+                                        html.Div(style={"height": "24px"}),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    id="nspek-varelager-tab",
+                                    label="Varelager",
+                                    value="Varelager",
+                                    className="nspek-varelager-tab",
+                                    children=[
+                                        dcc.Loading(
+                                            id="Varelager-loading",
+                                            type="default",
+                                            color="#00824D",
+                                            overlay_style={
+                                                "visibility": "visible",
+                                                "filter": "blur(2px)",
+                                            },
+                                            children=[
+                                                AgGrid(
+                                                    id="nspek-varelager-grid",
+                                                    className="ag-theme-alpine ag-theme-ssb mb-2",
+                                                    # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
+                                                    defaultColDef={"resizable": True},
+                                                    rowData=[],
+                                                    columnDefs=[],
+                                                    dashGridOptions={
+                                                        "rowSelection": "single",
+                                                        "enableCellTextSelection": True,
+                                                        "enableBrowserTooltips": True,
+                                                        "suppressScrollOnNewData": True,
+                                                    },
+                                                    # getRowStyle=self.get_row_style_with_comments(),
+                                                    # getRowStyle=self.get_row_style_ui_sums(),
+                                                    style={
+                                                        "height": "50vh",
+                                                        "width": "100%",
+                                                    },
+                                                ),
+                                            ],
+                                        ),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    id="nspek-kontrollutslag-tab",
+                                    label="Kontrollutslag",
+                                    value="Kontrollutslag",
+                                    className="nspek-kontrollutslag-tab",
+                                    children=[
+                                        dbc.Button(
+                                            "Kjør kontroller",
+                                            id="run-controls-btn",
+                                            n_clicks=0,
+                                            disabled=not self.can_write,
+                                            className="ssb-btn primary-btn mb-2",
+                                        ),
+                                        dcc.Loading(
+                                            id="kontrollutslag-loading",
+                                            type="default",
+                                            color="#00824D",
+                                            overlay_style={
+                                                "visibility": "visible",
+                                                "filter": "blur(2px)",
+                                            },
+                                            children=[
+                                                AgGrid(
+                                                    id="nspek-kontrollutslag-grid",
+                                                    className="ag-theme-alpine ag-theme-ssb mb-2",
+                                                    defaultColDef={
+                                                        "resizable": True,
+                                                        "sortable": True,
+                                                    },
+                                                    columnDefs=[
+                                                        {
+                                                            "field": "aar",
+                                                            "headerName": "År",
+                                                            "hide": True,
+                                                        },
+                                                        {
+                                                            "field": "kontrollid",
+                                                            "headerName": "Kontroll",
+                                                            "flex": 1,
+                                                            "minWidth": 250,
+                                                        },
+                                                        {
+                                                            "field": "tema",
+                                                            "headerName": "Tema",
+                                                            "flex": 1,
+                                                            "minWidth": 120,
+                                                        },
+                                                        {
+                                                            "field": "skildring",
+                                                            "headerName": "Beskrivelse",
+                                                            "flex": 4,
+                                                            "minWidth": 200,
+                                                        },
+                                                        {
+                                                            "field": "ident",
+                                                            "headerName": "Ident",
+                                                            "hide": True,
+                                                        },
+                                                        {
+                                                            "field": "utslag",
+                                                            "headerName": "Utslag",
+                                                            "hide": True,
+                                                        },
+                                                        {
+                                                            "field": "verdi",
+                                                            "headerName": "Avvik",
+                                                            "flex": 1,
+                                                            "minWidth": 160,
+                                                            "type": "numericColumn",
+                                                            "cellStyle": {
+                                                                "textAlign": "right"
+                                                            },
+                                                            "valueFormatter": {
+                                                                "function": "params.value == null ? '' : d3.format(',.0f')(params.value).replace(/,/g, ' ')"
+                                                            },
+                                                        },
+                                                    ],
+                                                    dashGridOptions={
+                                                        "rowSelection": "single",
+                                                        "animateRows": True,
+                                                    },
+                                                    style={
+                                                        "height": "50vh",
+                                                        "width": "100%",
+                                                    },
+                                                )
+                                            ],
+                                        ),
+                                        html.Div(style={"height": "24px"}),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    id="nspek-informasjon-tab",
+                                    label="Informasjon",
+                                    value="Informasjon",
+                                    className="nspek-informasjon-tab",
+                                    children=[
+                                        html.Div(
+                                            [
+                                                html.H5(
+                                                    "BOF informasjon",
+                                                    className="ssb-chart-title mt-3 mb-3",
+                                                ),
+                                                dbc.Row(
+                                                    children=[
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Næringskode SN07",
+                                                                component_id="bof-info-card-naringskode07",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Typekode",
+                                                                component_id="bof-info-card-typekode",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Kommune",
+                                                                component_id="bof-info-card-kommunekode",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Sysselsatte",
+                                                                component_id="bof-info-card-sysselsatte",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Sektorkode",
+                                                                component_id="bof-info-card-sektorkode",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Undersektorkode",
+                                                                component_id="bof-info-card-undersektorkode",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                    ],
+                                                    className="bof-info-cards gy-2 mb-4",
+                                                ),
+                                                html.H5(
+                                                    "NSPEK informasjon",
+                                                    className="ssb-chart-title mt-4 mb-3",
+                                                ),
+                                                dbc.Row(
+                                                    children=[
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Virksomhetstype",
+                                                                component_id="nspek-info-card-virksomhetstype",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Regeltype",
+                                                                component_id="nspek-info-card-regeltypeforaarsregnskap",
+                                                                var_type="text",
+                                                            ),
+                                                            width=4,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Type regnskapsplikt",
+                                                                component_id="nspek-info-card-regnskapspliktstype",
+                                                                var_type="text",
+                                                            ),
+                                                            width=3,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Skjønnslignet av SKE",
+                                                                component_id="nspek-info-card-skjoennslignet",
+                                                                var_type="text",
+                                                            ),
+                                                            width=3,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Startdato",
+                                                                component_id="nspek-info-card-start",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Sluttdato",
+                                                                component_id="nspek-info-card-slutt",
+                                                                var_type="text",
+                                                            ),
+                                                            width=2,
+                                                        ),
+                                                        dbc.Col(width=5),  # tom spacer
+                                                        dbc.Col(
+                                                            self.create_info_card(
+                                                                title="Konstruert",
+                                                                component_id="nspek-info-card-konstruert",
+                                                                var_type="text",
+                                                            ),
+                                                            width=3,
+                                                        ),
+                                                    ],
+                                                    className="nspek-info-cards gy-2",
+                                                ),
+                                            ],
+                                            className="p-3 mb-3",
+                                        ),
+                                    ],
+                                ),
                             ],
+                            className="ssb-tabs mb-3",
+                            style={
+                                "width": "100%",
+                            },
+                        ),
+                        html.Div(
+                            [
+                                # dbc.Button(
+                                #    "Oppdater data",
+                                #    id="btn-hent-data",
+                                #    className="ssb-btn primary-btn",
+                                #    style={
+                                #        "whiteSpace": "nowrap",
+                                #    },
+                                # ),
+                                dbc.Button(
+                                    "Kommentarer",
+                                    id="btn-vis-kommentarer",
+                                    className="ssb-btn primary-btn",
+                                    style={"whiteSpace": "nowrap"},
+                                ),
+                                dbc.Button(
+                                    "Editeringslogg",
+                                    id="btn-vis-editeringslogg",
+                                    className="ssb-btn primary-btn",
+                                    style={
+                                        "whiteSpace": "nowrap",
+                                    },
+                                ),
+                            ],
+                            style={
+                                "position": "absolute",
+                                "top": "4px",
+                                "right": "0",
+                                "zIndex": "10",
+                                "display": "flex",
+                                "gap": "8px",
+                                "alignItems": "center",
+                            },
                         ),
                     ],
-                    className="ssb-tabs mb-3",
+                    style={
+                        "position": "relative",
+                        "width": "100%",
+                    },
                 ),
             ],
             style={
@@ -3014,7 +3072,7 @@ class Naeringsspesifikasjon(ModuleBase):
             Output(
                 component_id="bof-info-card-kommunekode", component_property="value"
             ),
-            Output(component_id="bof-info-card-statuskode", component_property="value"),
+            # Output(component_id="bof-info-card-statuskode", component_property="value"),
             Output(
                 component_id="bof-info-card-sysselsatte", component_property="value"
             ),
@@ -3049,7 +3107,7 @@ class Naeringsspesifikasjon(ModuleBase):
             sn07_1 = get_value(df["sn07_1"])
             sf_type = get_value(df["sf_type"])
             f_kommunenr = get_value(df["f_kommunenr"])
-            statuskode = get_value(df["statuskode"])
+            # statuskode = get_value(df["statuskode"])
             sysselsatte = get_value(df["sysselsatte"])
             sektor_2014 = get_value(df["sektor_2014"])
             undersektor_2014 = get_value(df["undersektor_2014"])
@@ -3061,7 +3119,7 @@ class Naeringsspesifikasjon(ModuleBase):
                 sn07_1,
                 sf_type,
                 f_kommunenr,
-                statuskode,
+                # statuskode,
                 sysselsatte,
                 sektor_2014,
                 undersektor_2014,
@@ -3189,7 +3247,7 @@ class Naeringsspesifikasjon(ModuleBase):
         @callback(
             Output("nspek-balansedata-grid", "rowData"),
             Output("nspek-balansedata-grid", "columnDefs"),
-            Input("btn-hent-data", "n_clicks"),
+            # Input("btn-hent-data", "n_clicks"),
             Input("refresh-manager", "data"),
             Input("var-aar", "value"),
             Input("var-ident", "value"),
@@ -3199,7 +3257,7 @@ class Naeringsspesifikasjon(ModuleBase):
             Input("toggle-show-petroleum-fields-balanse", "value"),
         )
         def show_balanseregnskap(
-            n_clicks,
+            # n_clicks,
             refresh_data,
             aar: str,
             orgnr_foretak: str,
@@ -3235,7 +3293,7 @@ class Naeringsspesifikasjon(ModuleBase):
         @callback(
             Output("nspek-resultatdata-grid", "rowData"),
             Output("nspek-resultatdata-grid", "columnDefs"),
-            Input("btn-hent-data", "n_clicks"),
+            # Input("btn-hent-data", "n_clicks"),
             Input("refresh-manager", "data"),
             Input("var-aar", "value"),
             Input("var-ident", "value"),
@@ -3246,7 +3304,7 @@ class Naeringsspesifikasjon(ModuleBase):
             Input("toggle-show-ifrs-fields-resultat", "value"),
         )
         def show_resultatregnskap(
-            n_clicks,
+            # n_clicks,
             refresh_data,
             aar: str,
             orgnr_foretak: str,
@@ -3284,7 +3342,7 @@ class Naeringsspesifikasjon(ModuleBase):
         @callback(
             Output("nspek-varelager-grid", "rowData"),
             Output("nspek-varelager-grid", "columnDefs"),
-            Input("btn-hent-data", "n_clicks"),
+            # Input("btn-hent-data", "n_clicks"),
             Input("refresh-manager", "data"),
             Input("var-aar", "value"),
             Input("var-ident", "value"),
@@ -3293,7 +3351,7 @@ class Naeringsspesifikasjon(ModuleBase):
             Input("nspek-versjon-dropdown-compare", "options"),
         )
         def show_varelager(
-            n_clicks,
+            # n_clicks,
             refresh_data,
             aar: str,
             orgnr_foretak: str,
@@ -3476,7 +3534,7 @@ class Naeringsspesifikasjon(ModuleBase):
             self.variableselector.get_output_object("foretak"),
             Output("refresh-manager", "data", allow_duplicate=True),
             Output("alert_store", "data", allow_duplicate=True),
-            Input("btn-hent-data", "n_clicks"),
+            # Input("btn-hent-data", "n_clicks"),
             Input("nspek-info-card-organisasjonsnummer", "n_submit"),
             Input("nspek-info-card-aar", "n_submit"),
             State("nspek-info-card-organisasjonsnummer", "value"),
@@ -3486,7 +3544,13 @@ class Naeringsspesifikasjon(ModuleBase):
             prevent_initial_call=True,
         )
         def update_variableselector(
-            n_clicks, orgnr_submit, aar_submit, orgnr, aar, refresh_data, alert_store
+            # n_clicks,
+            orgnr_submit,
+            aar_submit,
+            orgnr,
+            aar,
+            refresh_data,
+            alert_store,
         ):
 
             alert_store = alert_store or []
@@ -3821,9 +3885,9 @@ class Naeringsspesifikasjon(ModuleBase):
 
                 df = post_descriptions.merge(df, how="right", on="felt")
 
-                df["endret_dato"] = pd.to_datetime(df["endret_dato"], format="ISO8601", utc=True).dt.strftime(
-                    "%Y-%m-%d %H:%M"
-                )
+                df["endret_dato"] = pd.to_datetime(
+                    df["endret_dato"], format="ISO8601", utc=True
+                ).dt.strftime("%Y-%m-%d %H:%M")
 
             return df.to_dict("records"), title
 
@@ -3866,7 +3930,9 @@ class Naeringsspesifikasjon(ModuleBase):
             kommentar = row["kommentar"] or ""
             endret_av = row["opprettet_av"] or ""
             endret_dato = (
-                pd.to_datetime(row["opprettet"], format="ISO8601", utc=True).strftime("%Y-%m-%d %H:%M")
+                pd.to_datetime(row["opprettet"], format="ISO8601", utc=True).strftime(
+                    "%Y-%m-%d %H:%M"
+                )
                 if pd.notna(row["opprettet"])
                 else ""
             )
@@ -4088,9 +4154,9 @@ class Naeringsspesifikasjon(ModuleBase):
             if "show_inactive" not in toggle_inactive:
                 df = df[df["aktiv"] == True]
 
-            df["opprettet"] = pd.to_datetime(df["opprettet"], format="ISO8601", utc=True).dt.strftime(
-                "%Y-%m-%d %H:%M"
-            )
+            df["opprettet"] = pd.to_datetime(
+                df["opprettet"], format="ISO8601", utc=True
+            ).dt.strftime("%Y-%m-%d %H:%M")
 
             return df.to_dict("records")
 
@@ -4228,6 +4294,18 @@ class Naeringsspesifikasjon(ModuleBase):
             return []
 
         @callback(
+            Output("modal-kommentarer", "is_open"),
+            Input("btn-vis-kommentarer", "n_clicks"),
+            Input("btn-lukk-kommentarer", "n_clicks"),
+            prevent_initial_call=True,
+        )
+        def toggle_kommentar_modal(open_clicks, close_clicks):
+            if ctx.triggered_id == "btn-vis-kommentarer":
+                return True
+
+            return False
+
+        @callback(
             Output("modal-generell-kommentar-historikk", "is_open"),
             Input("btn-generell-kommentar-historikk", "n_clicks"),
             Input("close-generell-historikk", "n_clicks"),
@@ -4275,9 +4353,9 @@ class Naeringsspesifikasjon(ModuleBase):
 
             df["aktiv"] = df["aktiv"].astype(bool)
 
-            df["opprettet"] = pd.to_datetime(df["opprettet"], format="ISO8601", utc=True).dt.strftime(
-                "%Y-%m-%d %H:%M"
-            )
+            df["opprettet"] = pd.to_datetime(
+                df["opprettet"], format="ISO8601", utc=True
+            ).dt.strftime("%Y-%m-%d %H:%M")
 
             title = f"Generell kommentar - historikk ({orgnr})"
 
@@ -4357,9 +4435,9 @@ class Naeringsspesifikasjon(ModuleBase):
 
                 df = pd.DataFrame(rows, columns=columns)
                 df["aktiv"] = df["aktiv"].astype(bool)
-                df["opprettet"] = pd.to_datetime(df["opprettet"], format="ISO8601", utc=True).dt.strftime(
-                    "%Y-%m-%d %H:%M"
-                )
+                df["opprettet"] = pd.to_datetime(
+                    df["opprettet"], format="ISO8601", utc=True
+                ).dt.strftime("%Y-%m-%d %H:%M")
 
                 alert_store = [
                     create_alert(msg, "success", ephemeral=True),

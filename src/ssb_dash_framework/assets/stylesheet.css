@@ -4739,11 +4739,6 @@ so replicate it here using darkly's own CSS variables.
     justify-content: center;
 }
 
-/* ============================================================
-   CUSTOM VIEW TABS (AUTO-FIT WIDTH & SMALLER TEXT)
-   ============================================================ */
-
-/* Custom view tabs: auto-fit width, smaller text */
 .ssb-tabs--custom-view,
 .ssb-tabs--custom-view .tab-container {
   display: flex;
@@ -4758,4 +4753,11 @@ so replicate it here using darkly's own CSS variables.
   padding: 12px 0;
   margin-right: 0;
   text-align: center;
+}
+
+.ssb-chart-title {
+    font-family: "Roboto", sans-serif;
+    font-size: 18px;
+    font-weight: bold;
+    color: #21383A;
 }
