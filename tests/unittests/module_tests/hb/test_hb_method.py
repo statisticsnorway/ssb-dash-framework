@@ -16,13 +16,13 @@ from dash.development.base_component import Component
 from dash.exceptions import PreventUpdate
 from dash_iconify import DashIconify
 
-from ssb_dash_framework.modules.hb.data_handler import HBDataHandlerMeta
-from ssb_dash_framework.modules.hb.data_handler import HBDataResult
-from ssb_dash_framework.modules.hb.data_handler import HBDataWarning
 from ssb_dash_framework.experimental import HBMethod
 from ssb_dash_framework.experimental.modules.hb import (
     _extract_hb_unit_id_from_plotly_click_data,
 )
+from ssb_dash_framework.modules.hb.data_handler import HBDataHandlerMeta
+from ssb_dash_framework.modules.hb.data_handler import HBDataResult
+from ssb_dash_framework.modules.hb.data_handler import HBDataWarning
 from ssb_dash_framework.setup.variableselector import TimeUnit
 from ssb_dash_framework.setup.variableselector import TimeUnitType
 from ssb_dash_framework.setup.variableselector import VariableSelector
