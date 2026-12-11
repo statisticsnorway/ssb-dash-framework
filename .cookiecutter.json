@@ -1,8 +1,5 @@
 {
-  "_commit": "3fb5b3d801b294874f43acae4d90e2fe2ddd8bbf",
-  "_copy_without_render": [
-    "*.rst_t"
-  ],
+  "_commit": "49a1b42d53a5fea3527474c1358b1f6a6218fbd4",
   "_jinja2_env_vars": {
     "lstrip_blocks": true,
     "trim_blocks": true

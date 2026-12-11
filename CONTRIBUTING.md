@@ -189,7 +189,4 @@ Request features on the [Issue Tracker].
 [nox-poetry]: https://nox-poetry.readthedocs.io/
 [pytest]: https://pytest.readthedocs.io/
 [pull request]: https://github.com/statisticsnorway/ssb-dash-framework/pulls
-
-<!-- github-only -->
-
-[code of conduct]: CODE_OF_CONDUCT.md
+[code of conduct]: https://github.com/statisticsnorway/ssb-dash-framework/blob/main/CODE_OF_CONDUCT.md

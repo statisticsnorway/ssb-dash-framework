@@ -117,9 +117,6 @@ This project was generated from [Statistics Norway]'s [SSB PyPI Template].
 [ssb pypi template]: https://github.com/statisticsnorway/ssb-pypitemplate
 [file an issue]: https://github.com/statisticsnorway/ssb-dash-framework/issues
 [pip]: https://pip.pypa.io/
-
-<!-- github-only -->
-
 [license]: https://github.com/statisticsnorway/ssb-dash-framework/blob/main/LICENSE
 [contributor guide]: https://github.com/statisticsnorway/ssb-dash-framework/blob/main/CONTRIBUTING.md
-[reference guide]: https://statisticsnorway.github.io/ssb-dash-framework/reference.html
+[reference guide]: https://statisticsnorway.github.io/ssb-dash-framework/reference/api/

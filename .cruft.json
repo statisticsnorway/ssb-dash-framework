@@ -1,7 +1,7 @@
 {
   "template": "https://github.com/statisticsnorway/ssb-pypitemplate.git",
-  "commit": "3fb5b3d801b294874f43acae4d90e2fe2ddd8bbf",
-  "checkout": "2026.10.2",
+  "commit": "49a1b42d53a5fea3527474c1358b1f6a6218fbd4",
+  "checkout": "49a1b42",
   "context": {
     "cookiecutter": {
       "project_name": "ssb-dash-framework",
@@ -18,15 +18,12 @@
       "code_quality_level": "Medium",
       "dependency_manager_tool": "uv",
       "department_number": "",
-      "_copy_without_render": [
-        "*.rst_t"
-      ],
       "_jinja2_env_vars": {
         "lstrip_blocks": true,
         "trim_blocks": true
       },
       "_template": "https://github.com/statisticsnorway/ssb-pypitemplate.git",
-      "_commit": "3fb5b3d801b294874f43acae4d90e2fe2ddd8bbf"
+      "_commit": "49a1b42d53a5fea3527474c1358b1f6a6218fbd4"
     }
   },
   "directory": null
