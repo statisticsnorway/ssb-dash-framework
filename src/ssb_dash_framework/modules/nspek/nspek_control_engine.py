@@ -44,6 +44,7 @@ KONTROLLUTSLAG_COLUMNS = [
     "kontrollid",
     "sekvensnummer",
     "orgnr",
+    "navn",
     "utslag",
     "verdi",
     "aktiv",
@@ -289,6 +290,7 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
 
     expected_columns = [
         "ident",
+        "navn",
         "org_form",
         "sn2025_1",
         "sn07_1",
@@ -306,6 +308,7 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
 
     rename_map = {
         "org_nr": "ident",
+        "navn": "navn",
         "org_form": "org_form",
         "sn2025_1": "sn2025_1",
         "nace1_sn07": "sn07_1",
@@ -318,7 +321,6 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
     # ---------------------------------------------------------
 
     for path in parquet_paths:
-
         if not Path(path).exists():
             continue
 
@@ -348,7 +350,12 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
     # ---------------------------------------------------------
 
     try:
-        conn = ibis.sqlite.connect("/buckets/shared/vof/oracle-hns/ssb_foretak.db")
+        import os
+
+        db_path = os.getenv(
+            "SSB_FORETAK_DB_PATH", "/buckets/shared/vof/oracle-hns/ssb_foretak.db"
+        )
+        conn = ibis.sqlite.connect(str(db_path))
 
         t = conn.table("ssb_foretak")
 
@@ -359,6 +366,7 @@ def get_bofinfo_for_idents(idents: list[str], aar: str) -> pd.DataFrame:
 
         rename_sqlite = {
             "orgnr": "ident",
+            "navn": "navn",
             "org_form": "org_form",
             "sn2025_1": "sn2025_1",
             "sn07_1": "sn07_1",
@@ -394,7 +402,17 @@ def enrich_with_bof(
     )
 
     if bof_df.empty:
-        return df_kontrollutslag
+        df = df_kontrollutslag.copy()
+        for col in [
+            "navn",
+            "org_form",
+            "sn2025_1",
+            "sn07_1",
+            "sektor_2014",
+            "undersektor_2014",
+        ]:
+            df[col] = None
+        return df
 
     df = df_kontrollutslag.copy()
 
@@ -439,7 +457,8 @@ def insert_batches(
         chunk = rows[start : start + chunk_size]
 
         values_sql = ",".join(
-            "(" + ",".join(sql_value(v) for v in row.values()) + ")" for row in chunk
+            "(" + ",".join(sql_value(row.get(col)) for col in columns) + ")"
+            for row in chunk
         )
 
         conn.raw_sql(f"""
@@ -578,7 +597,6 @@ def evaluate_sum_rule(df: pd.DataFrame, rule: dict) -> pd.DataFrame:
     rhs = pd.Series(0, index=df.index, dtype="float64")
 
     for col, sign in rule["terms"]:
-
         term = pd.to_numeric(
             df.get(col, pd.Series(0, index=df.index)),
             errors="coerce",
@@ -644,7 +662,6 @@ def run_controls_for_changed_fields(
     all_results = []
 
     for kontrollid in kontrollids:
-
         rule = get_rule_by_id(kontrollid)
 
         if rule is None:

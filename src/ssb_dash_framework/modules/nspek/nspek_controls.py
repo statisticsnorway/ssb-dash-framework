@@ -78,13 +78,13 @@ class NspekControls(ControlFrameworkBase):
             DataFrame med utslag
         """
         with get_nspek_connection() as conn:
-
             query = """
                 SELECT
                     aar,
                     kontrollid,
                     sekvensnummer,
                     orgnr as ident,
+                    navn,
                     aktiv,
                     utslag,
                     verdi,
