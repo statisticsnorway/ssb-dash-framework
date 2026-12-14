@@ -157,7 +157,7 @@ class StandardDataHandler(FetcherMeta):
                     .execute()
                 )
                 logger.debug(f"Info values from database:\n{data}")
-                if info_values:
+                if len(data["verdi"]):
                     value = data["verdi"].item()
                     info_values[info_var.name] = value
                 else:
