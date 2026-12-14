@@ -281,6 +281,35 @@ that import fails until this is fixed.
 `set_parquedit_connection` from `ssb_dash_framework`, so that import fails until this is
 fixed.
 
+### 24. `list_tables()` and `con.sql()` fail with ParquEdit
+
+**Where:** ibis-framework 12.0.0, `ibis/backends/duckdb/__init__.py` (upstream, not in this
+repository)
+
+ssb-parquedit 0.2.0 requires duckdb 2.0.1. DuckDB 2.0 removed `fetch_arrow_table()` and
+`fetch_record_batch()` from the results of `con.execute()`, but the ibis DuckDB backend
+still calls them. On a connection from `set_parquedit_connection()`, these methods raise
+`AttributeError: '_duckdb.DuckDBPyConnection' object has no attribute 'fetch_arrow_table'`
+(or `fetch_record_batch`):
+
+- `list_tables()`, `list_databases()` and `list_catalogs()`
+- `con.sql(...)`
+- `to_pyarrow_batches()`
+
+After one of these errors, every other query in the same `with get_connection()` block
+fails with `ResourceInUseException`, because the failed call leaves an unfinished result on
+the connection. The next `get_connection()` works again.
+
+`table()`, `execute()`, `to_pyarrow()`, `to_polars()`, `insert()` and `raw_sql()` work.
+They print a `DeprecationWarning` about `fetch_arrow_table()`, so a later DuckDB release may
+break them too.
+
+**Possible fix:** upgrade ibis-framework when a release supports DuckDB 2.
+
+**Workaround:** use `conn.raw_sql("SHOW TABLES").fetchall()` to list tables, and
+`conn.table(name)` to check that a table exists. `test_altinn_testdata.py` and the
+connection guide do this.
+
 ## ParquetEditor
 
 ### 18. The *Cancel* button in the "Reason for change" window does nothing
