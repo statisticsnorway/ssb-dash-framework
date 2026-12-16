@@ -23,7 +23,6 @@ from dash_iconify import DashIconify
 from ibis import _
 from pandas.core.frame import DataFrame
 
-
 from ...setup.variableselector import VariableSelector
 from ...utils import ModuleBase
 from ...utils.alert_handler import create_alert
@@ -33,7 +32,6 @@ from .nspek_control_engine import run_controls_changed_fields_for_sekvensnummer
 from .nspek_controls import NspekControls
 from .nspek_utils import get_nspek_connection
 from .nspek_utils import set_nspek_connection
-
 
 ibis.options.interactive = True
 logger = logging.getLogger(__name__)
@@ -1877,7 +1875,7 @@ class Naeringsspesifikasjon(ModuleBase):
         ]
         logger.debug("TIME UNITS %s", self.time_units)
 
-        super().__init__(desktop_window=True)
+        super().__init__(desktop_window=True, multi_window=True)
 
     def _is_valid(self) -> None:
         for var in Naeringsspesifikasjon._required_variables:
@@ -1897,7 +1895,7 @@ class Naeringsspesifikasjon(ModuleBase):
                     className="input-wrapper",
                     children=[
                         dbc.Input(
-                            id=component_id,
+                            id=f"{self.module_id}-{component_id}",
                             type=var_type,
                         )
                     ],
@@ -1911,7 +1909,7 @@ class Naeringsspesifikasjon(ModuleBase):
             children=[
                 html.Label(title, className="input-label"),
                 dcc.Dropdown(
-                    id=component_id,
+                    id=f"{self.module_id}-{component_id}",
                     className="ssb-dropdown",
                     placeholder="-- Velg --",
                     clearable=True,
@@ -1929,7 +1927,7 @@ class Naeringsspesifikasjon(ModuleBase):
             className="ssb-checkbox d-flex align-items-center",
             children=[
                 dcc.Checklist(
-                    id=component_id,
+                    id=f"{self.module_id}-{component_id}",
                     options=[{"label": "", "value": value}],
                     value=[value] if checked else [],
                 ),
@@ -1946,7 +1944,7 @@ class Naeringsspesifikasjon(ModuleBase):
         variant: str,
         title: str,
         message: str,
-        close_button_id: str = "close-version-warning",
+        close_button_id: str | None = None,
     ):
         dialog = html.Div(
             className=f"ssb-dialog {variant} mt-2 mb-1",
@@ -1967,7 +1965,7 @@ class Naeringsspesifikasjon(ModuleBase):
                 ),
                 html.Button(
                     "✕",
-                    id=close_button_id,
+                    id=close_button_id or f"{self.module_id}-close-version-warning",
                     n_clicks=0,
                     className="dialog-close",
                 ),
@@ -2060,12 +2058,13 @@ class Naeringsspesifikasjon(ModuleBase):
     def layout(self):
         layout = html.Div(
             [
-                dcc.Store(id="refresh-manager", data={}),
+                dcc.Store(id=f"{self.module_id}-unit-store", data=None),
+                dcc.Store(id=f"{self.module_id}-refresh-manager", data={}),
                 dcc.Store(
-                    id="pending-regnskap-edit",
+                    id=f"{self.module_id}-pending-regnskap-edit",
                     data=None,
                 ),
-                dcc.Store(id="feltkommentar-store"),
+                dcc.Store(id=f"{self.module_id}-feltkommentar-store"),
                 html.Div(
                     [
                         dbc.Row(
@@ -2141,20 +2140,26 @@ class Naeringsspesifikasjon(ModuleBase):
                             className="g-2 mt-1 align-items-end",
                         ),
                         html.Div(
-                            id="nspek-version-warning",
+                            id=f"{self.module_id}-nspek-version-warning",
                             children=self.create_dialog(
-                                variant="info", title="Tittel", message="Melding"
+                                variant="info",
+                                title="Ikke siste versjon",
+                                message="Du ser nå ikke på siste innsendte versjon i NSPEK. Hvis du vil se siste versjon må du velge den i listen over.",
+                                close_button_id=f"{self.module_id}-close-version-warning",
                             ),
                             style={"display": "none"},
                         ),
-                        dcc.Store(id="nspek-version-warning-closed", data=False),
+                        dcc.Store(
+                            id=f"{self.module_id}-nspek-version-warning-closed",
+                            data=False,
+                        ),
                         html.Div(
-                            id="nspek-readonly-warning",
+                            id=f"{self.module_id}-nspek-readonly-warning",
                             children=self.create_dialog(
                                 variant="info",
                                 title="Kun lesetilgang",
                                 message="Du har kun lesetilgang til NSPEK.",
-                                close_button_id="close-readonly-warning",
+                                close_button_id=f"{self.module_id}-close-readonly-warning",
                             ),
                             style={"display": "none"},
                         ),
@@ -2164,25 +2169,27 @@ class Naeringsspesifikasjon(ModuleBase):
                                     dbc.ModalTitle("Advarsel"),
                                     close_button=False,
                                 ),
-                                dbc.ModalBody(id="negative-value-modal-body"),
+                                dbc.ModalBody(
+                                    id=f"{self.module_id}-negative-value-modal-body"
+                                ),
                                 dbc.ModalFooter(
                                     [
                                         dbc.Button(
                                             "Avbryt",
-                                            id="btn-cancel-negative-edit",
+                                            id=f"{self.module_id}-btn-cancel-negative-edit",
                                             color="secondary",
                                             className="ssb-btn",
                                         ),
                                         dbc.Button(
                                             "Bekreft",
-                                            id="btn-confirm-negative-edit",
+                                            id=f"{self.module_id}-btn-confirm-negative-edit",
                                             color="danger",
                                             className="ssb-btn primary-btn",
                                         ),
                                     ]
                                 ),
                             ],
-                            id="modal-negative-value",
+                            id=f"{self.module_id}-modal-negative-value",
                             is_open=False,
                             centered=True,
                             backdrop=False,
@@ -2191,7 +2198,9 @@ class Naeringsspesifikasjon(ModuleBase):
                         dbc.Modal(
                             [
                                 dbc.ModalHeader(
-                                    dbc.ModalTitle(id="feltkommentar-modal-title"),
+                                    dbc.ModalTitle(
+                                        id=f"{self.module_id}-feltkommentar-modal-title"
+                                    ),
                                     close_button=False,
                                 ),
                                 dbc.ModalBody(
@@ -2200,7 +2209,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             className="ssb-text-area",
                                             children=[
                                                 dcc.Textarea(
-                                                    id="feltkommentar-modal-textarea",
+                                                    id=f"{self.module_id}-feltkommentar-modal-textarea",
                                                     className="comment-textarea",
                                                     style={
                                                         "width": "100%",
@@ -2215,7 +2224,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                     [
                                         dbc.Button(
                                             "Fjern kommentar",
-                                            id="feltkommentar-modal-delete",
+                                            id=f"{self.module_id}-feltkommentar-modal-delete",
                                             color="danger",
                                             outline=True,
                                             disabled=not self.can_write,
@@ -2224,13 +2233,13 @@ class Naeringsspesifikasjon(ModuleBase):
                                         ),
                                         dbc.Button(
                                             "Avbryt",
-                                            id="feltkommentar-modal-cancel",
+                                            id=f"{self.module_id}-feltkommentar-modal-cancel",
                                             color="secondary",
                                             className="ssb-btn",
                                         ),
                                         dbc.Button(
                                             "Lagre",
-                                            id="feltkommentar-modal-save",
+                                            id=f"{self.module_id}-feltkommentar-modal-save",
                                             color="primary",
                                             disabled=not self.can_write,
                                             className="ssb-btn primary-btn",
@@ -2238,7 +2247,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                     ]
                                 ),
                             ],
-                            id="feltkommentar-modal",
+                            id=f"{self.module_id}-feltkommentar-modal",
                             is_open=False,
                             centered=True,
                             backdrop=False,
@@ -2250,10 +2259,10 @@ class Naeringsspesifikasjon(ModuleBase):
                 html.Div(
                     [
                         dcc.Tabs(
-                            id="nspek-tabs",
+                            id=f"{self.module_id}-nspek-tabs",
                             children=[
                                 dcc.Tab(
-                                    label="Resultatregnskap",
+                                    label="Resultat",
                                     value="Resultat",
                                     children=[
                                         dbc.Row(
@@ -2289,7 +2298,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             className="g-2 mb-2",
                                         ),
                                         dcc.Loading(
-                                            id="Resultatregnskap-loading",
+                                            id=f"{self.module_id}-Resultatregnskap-loading",
                                             type="default",
                                             color="#00824D",
                                             overlay_style={
@@ -2298,7 +2307,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             },
                                             children=[
                                                 AgGrid(
-                                                    id="nspek-resultatdata-grid",
+                                                    id=f"{self.module_id}-nspek-resultatdata-grid",
                                                     className="ag-theme-alpine ag-theme-ssb mb-2",
                                                     # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
                                                     defaultColDef={"resizable": True},
@@ -2323,7 +2332,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                     ],
                                 ),
                                 dcc.Tab(
-                                    label="Balanseregnskap",
+                                    label="Balanse",
                                     value="Balanse",
                                     children=[
                                         dbc.Row(
@@ -2350,7 +2359,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             className="g-2 mb-2",
                                         ),
                                         dcc.Loading(
-                                            id="Balanseregnskap-loading",
+                                            id=f"{self.module_id}-Balanseregnskap-loading",
                                             type="default",
                                             color="#00824D",
                                             overlay_style={
@@ -2359,7 +2368,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             },
                                             children=[
                                                 AgGrid(
-                                                    id="nspek-balansedata-grid",
+                                                    id=f"{self.module_id}-nspek-balansedata-grid",
                                                     className="ag-theme-alpine ag-theme-ssb mb-2",
                                                     # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
                                                     defaultColDef={"resizable": True},
@@ -2384,13 +2393,13 @@ class Naeringsspesifikasjon(ModuleBase):
                                     ],
                                 ),
                                 dcc.Tab(
-                                    id="nspek-varelager-tab",
+                                    id=f"{self.module_id}-nspek-varelager-tab",
                                     label="Varelager",
                                     value="Varelager",
                                     className="nspek-varelager-tab",
                                     children=[
                                         dcc.Loading(
-                                            id="Varelager-loading",
+                                            id=f"{self.module_id}-Varelager-loading",
                                             type="default",
                                             color="#00824D",
                                             overlay_style={
@@ -2399,7 +2408,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             },
                                             children=[
                                                 AgGrid(
-                                                    id="nspek-varelager-grid",
+                                                    id=f"{self.module_id}-nspek-varelager-grid",
                                                     className="ag-theme-alpine ag-theme-ssb mb-2",
                                                     # getRowId="params.data.id",   ### Bør vurdere å legge til dette på sikt.
                                                     defaultColDef={"resizable": True},
@@ -2423,20 +2432,20 @@ class Naeringsspesifikasjon(ModuleBase):
                                     ],
                                 ),
                                 dcc.Tab(
-                                    id="nspek-kontrollutslag-tab",
+                                    id=f"{self.module_id}-nspek-kontrollutslag-tab",
                                     label="Kontrollutslag",
                                     value="Kontrollutslag",
                                     className="nspek-kontrollutslag-tab",
                                     children=[
                                         dbc.Button(
                                             "Kjør kontroller",
-                                            id="run-controls-btn",
+                                            id=f"{self.module_id}-run-controls-btn",
                                             n_clicks=0,
                                             disabled=not self.can_write,
                                             className="ssb-btn primary-btn mb-2",
                                         ),
                                         dcc.Loading(
-                                            id="kontrollutslag-loading",
+                                            id=f"{self.module_id}-kontrollutslag-loading",
                                             type="default",
                                             color="#00824D",
                                             overlay_style={
@@ -2445,7 +2454,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             },
                                             children=[
                                                 AgGrid(
-                                                    id="nspek-kontrollutslag-grid",
+                                                    id=f"{self.module_id}-nspek-kontrollutslag-grid",
                                                     className="ag-theme-alpine ag-theme-ssb mb-2",
                                                     defaultColDef={
                                                         "resizable": True,
@@ -2513,7 +2522,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                     ],
                                 ),
                                 dcc.Tab(
-                                    id="nspek-informasjon-tab",
+                                    id=f"{self.module_id}-nspek-informasjon-tab",
                                     label="Informasjon",
                                     value="Informasjon",
                                     className="nspek-informasjon-tab",
@@ -2666,13 +2675,13 @@ class Naeringsspesifikasjon(ModuleBase):
                                 # ),
                                 dbc.Button(
                                     "Kommentarer",
-                                    id="btn-vis-kommentarer",
+                                    id=f"{self.module_id}-btn-vis-kommentarer",
                                     className="ssb-btn primary-btn",
                                     style={"whiteSpace": "nowrap"},
                                 ),
                                 dbc.Button(
                                     "Editeringslogg",
-                                    id="btn-vis-editeringslogg",
+                                    id=f"{self.module_id}-btn-vis-editeringslogg",
                                     className="ssb-btn primary-btn",
                                     style={
                                         "whiteSpace": "nowrap",
@@ -2708,18 +2717,18 @@ class Naeringsspesifikasjon(ModuleBase):
     def extra_desktop_windows(self):
         return [
             html.Div(
-                id="desktop-window-command-sink",
+                id=f"{self.module_id}-desktop-window-command-sink",
                 style={"display": "none"},
             ),
             create_desktop_window(
-                module_id="editeringslogg",
-                icon = DashIconify(icon="feather:eye", width=24),
+                module_id=f"{self.module_id}-editeringslogg",
+                icon=DashIconify(icon="feather:eye", width=24),
                 title=html.Span(
                     "Editeringslogg",
-                    id="modal-editeringslogg-title",
+                    id=f"{self.module_id}-modal-editeringslogg-title",
                     className="modal-title-text",
                 ),
-                open_button_id="btn-vis-editeringslogg",
+                open_button_id=f"{self.module_id}-btn-vis-editeringslogg",
                 width="1200px",
                 height="800px",
                 children=[
@@ -2727,7 +2736,7 @@ class Naeringsspesifikasjon(ModuleBase):
                         [
                             html.Div(
                                 AgGrid(
-                                    id="nspek-editeringslogg-grid",
+                                    id=f"{self.module_id}-nspek-editeringslogg-grid",
                                     className="ag-theme-alpine ag-theme-ssb mb-2",
                                     columnDefs=[
                                         {"field": "tekst", "flex": 5},
@@ -2816,14 +2825,14 @@ class Naeringsspesifikasjon(ModuleBase):
                 ],
             ),
             create_desktop_window(
-                module_id="kommentarer",
+                module_id=f"{self.module_id}-kommentarer",
                 icon=DashIconify(icon="feather:message-square", width=24),
                 title=html.Span(
                     "Kommentarer",
-                    id="modal-kommentarer-title",
+                    id=f"{self.module_id}-modal-kommentarer-title",
                     className="modal-title-text",
                 ),
-                open_button_id="btn-vis-kommentarer",
+                open_button_id=f"{self.module_id}-btn-vis-kommentarer",
                 width="1200px",
                 height="800px",
                 children=[
@@ -2840,7 +2849,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             dbc.Col(
                                                 dbc.Button(
                                                     "Historikk",
-                                                    id="btn-generell-kommentar-historikk",
+                                                    id=f"{self.module_id}-btn-generell-kommentar-historikk",
                                                     className="ssb-btn primary-btn",
                                                 ),
                                                 width="auto",
@@ -2864,7 +2873,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             dbc.Col(
                                                 dbc.Button(
                                                     "Lagre",
-                                                    id="btn-save-kommentar",
+                                                    id=f"{self.module_id}-btn-save-kommentar",
                                                     disabled=not self.can_write,
                                                     className="ssb-btn primary-btn",
                                                 ),
@@ -2877,7 +2886,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                         className="ssb-text-area",
                                         children=[
                                             dcc.Textarea(
-                                                id="kommentar-text",
+                                                id=f"{self.module_id}-kommentar-text",
                                                 placeholder="Skriv kommentar her...",
                                                 className="comment-textarea",
                                                 style={
@@ -2913,7 +2922,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                         className="g-2 mb-2 justify-content-end align-items-end",
                                     ),
                                     AgGrid(
-                                        id="nspek-feltkommentar-grid",
+                                        id=f"{self.module_id}-nspek-feltkommentar-grid",
                                         className="ag-theme-alpine ag-theme-ssb mb-2",
                                         columnDefs=[
                                             {"field": "id", "hide": True},
@@ -2973,7 +2982,7 @@ class Naeringsspesifikasjon(ModuleBase):
                                             dbc.Col(
                                                 dbc.Button(
                                                     "Lagre",
-                                                    id="btn-save-feltkommentar",
+                                                    id=f"{self.module_id}-btn-save-feltkommentar",
                                                     className="ssb-btn primary-btn",
                                                 ),
                                                 width="auto",
@@ -2994,20 +3003,20 @@ class Naeringsspesifikasjon(ModuleBase):
                 ],
             ),
             create_desktop_window(
-                module_id="generell-kommentar-historikk",
-                icon = DashIconify(icon="feather:message-square", width=24),
+                module_id=f"{self.module_id}-generell-kommentar-historikk",
+                icon=DashIconify(icon="feather:message-square", width=24),
                 title=html.Span(
                     "Generell kommentar - historikk",
-                    id="modal-generell-kommentar-historikk-title",
+                    id=f"{self.module_id}-modal-generell-kommentar-historikk-title",
                     className="modal-title-text",
                 ),
-                open_button_id="btn-generell-kommentar-historikk",
+                open_button_id=f"{self.module_id}-btn-generell-kommentar-historikk",
                 width="1100px",
                 height="800px",
                 children=[
                     html.Div(
                         AgGrid(
-                            id="generell-kommentar-historikk-grid",
+                            id=f"{self.module_id}-generell-kommentar-historikk-grid",
                             className="ag-theme-alpine ag-theme-ssb mb-2",
                             columnDefs=[
                                 {
@@ -3062,51 +3071,176 @@ class Naeringsspesifikasjon(ModuleBase):
 
     def module_callbacks(self) -> None:
         """Defines the callbacks for the Naeringsspesifikasjon module."""
+        module_id = self.module_id
+        label = self.label
+
+        def _extract_unit(unit_data: dict | None) -> tuple[str, str]:
+            if not unit_data:
+                return "", ""
+            return str(unit_data.get("ident") or ""), str(unit_data.get("aar") or "")
+
+        has_tema_option = "tema" in [
+            x.title for x in VariableSelector._variableselectoroptions
+        ]
+        tema_states = (
+            self.variableselector.get_state(["tema"]) if has_tema_option else []
+        )
 
         @callback(
-            Output(component_id="bof-info-card-navn", component_property="value"),
+            Output(f"{module_id}-unit-store", "data", allow_duplicate=True),
+            Output(f"{module_id}-nspek-info-card-organisasjonsnummer", "value"),
+            Output(f"{module_id}-nspek-info-card-aar", "value"),
+            Output(f"{module_id}-window-title", "children", allow_duplicate=True),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Output("alert_store", "data", allow_duplicate=True),
+            Output(f"{module_id}-nspek-tabs", "value", allow_duplicate=True),
+            Input(f"{module_id}-window-open-signal", "n_clicks"),
+            State("var-ident", "value"),
+            State("var-aar", "value"),
+            State(f"{module_id}-refresh-manager", "data"),
+            State("alert_store", "data"),
+            *tema_states,
+            prevent_initial_call="initial_duplicate",
+        )
+        def load_unit_on_open(
+            n_clicks,
+            orgnr,
+            aar,
+            refresh_data,
+            alert_store,
+            *optional_tema,
+        ):
+            if not n_clicks:
+                raise PreventUpdate
+
+            alert_store = alert_store or []
+            refresh_data = dict(refresh_data or {})
+            refresh_data["close_search_windows"] = time.time_ns()
+
+            tab_value = "Resultat"
+            if optional_tema and optional_tema[0] is not None:
+                tema_to_tab = {
+                    "resultat": "Resultat",
+                    "balanse": "Balanse",
+                    "varelager": "Varelager",
+                    "kontrollutslag": "Kontrollutslag",
+                }
+                mapped_tab = tema_to_tab.get(str(optional_tema[0]).strip().casefold())
+                if mapped_tab is not None:
+                    tab_value = mapped_tab
+
+            orgnr_clean = clean_whitespace(orgnr)
+            aar_clean = clean_whitespace(aar)
+
+            if not orgnr_clean or not aar_clean:
+                return (
+                    None,
+                    orgnr_clean,
+                    aar_clean,
+                    label,
+                    refresh_data,
+                    no_update,
+                    tab_value,
+                )
+
+            with get_nspek_connection() as conn:
+                nspek_has_data = has_data(conn, orgnr_clean, aar_clean)
+
+            unit_payload = {
+                "ident": orgnr_clean,
+                "aar": str(aar_clean),
+                "ts": time.time_ns(),
+            }
+
+            if not nspek_has_data:
+                refresh_data = trigger_refresh(refresh_data, "invalid_search")
+                alert_store = [
+                    create_alert(
+                        f"Ingen data funnet for orgnr {orgnr_clean} og år {aar_clean} i NSPEK",
+                        "warning",
+                        ephemeral=True,
+                    ),
+                    *alert_store,
+                ]
+                return (
+                    None,
+                    orgnr_clean,
+                    aar_clean,
+                    label,
+                    refresh_data,
+                    alert_store,
+                    tab_value,
+                )
+
+            refresh_data = trigger_refresh(refresh_data, "valid_search")
+            return (
+                unit_payload,
+                orgnr_clean,
+                aar_clean,
+                f"{label} - {orgnr_clean} ({aar_clean})",
+                refresh_data,
+                no_update,
+                tab_value,
+            )
+
+        @callback(
             Output(
-                component_id="bof-info-card-organisasjonsform",
+                component_id=f"{module_id}-bof-info-card-navn",
                 component_property="value",
             ),
             Output(
-                component_id="bof-info-card-naringskode25", component_property="value"
+                component_id=f"{module_id}-bof-info-card-organisasjonsform",
+                component_property="value",
             ),
             Output(
-                component_id="bof-info-card-naringskode07", component_property="value"
+                component_id=f"{module_id}-bof-info-card-naringskode25",
+                component_property="value",
             ),
-            Output(component_id="bof-info-card-typekode", component_property="value"),
             Output(
-                component_id="bof-info-card-kommunekode", component_property="value"
+                component_id=f"{module_id}-bof-info-card-naringskode07",
+                component_property="value",
+            ),
+            Output(
+                component_id=f"{module_id}-bof-info-card-typekode",
+                component_property="value",
+            ),
+            Output(
+                component_id=f"{module_id}-bof-info-card-kommunekode",
+                component_property="value",
             ),
             # Output(component_id="bof-info-card-statuskode", component_property="value"),
             Output(
-                component_id="bof-info-card-sysselsatte", component_property="value"
+                component_id=f"{module_id}-bof-info-card-sysselsatte",
+                component_property="value",
             ),
-            Output(component_id="bof-info-card-sektorkode", component_property="value"),
             Output(
-                component_id="bof-info-card-undersektorkode", component_property="value"
+                component_id=f"{module_id}-bof-info-card-sektorkode",
+                component_property="value",
             ),
-            Input("var-ident", "value"),
-            Input("var-aar", "value"),
-            Input("refresh-manager", "data"),
+            Output(
+                component_id=f"{module_id}-bof-info-card-undersektorkode",
+                component_property="value",
+            ),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-refresh-manager", "data"),
         )
         def create_info_cards_bof(
-            orgnr_foretak: str, aar: str, refresh_data
-        ) -> tuple[str, str, str, str, str]:
+            unit_data: dict | None, refresh_data
+        ) -> tuple[str, str, str, str, str, str, str, str, str]:
             """Returns a tuple of strings with the values for info cards for the top of the bof accordion.
             These cards will hold bof information for the foretak.
             """
             if refresh_data and refresh_data.get("status") == "invalid_search":
-                return ("", "", "", "", "", "", "", "", "", "")
+                return ("", "", "", "", "", "", "", "", "")
 
+            orgnr_foretak, aar = _extract_unit(unit_data)
             if not orgnr_foretak or not aar:
                 raise PreventUpdate
 
             df = get_bofinfo(ident=orgnr_foretak, aar=aar)
 
             if df.empty:
-                return ("", "", "", "", "", "", "", "", "", "")
+                return ("", "", "", "", "", "", "", "", "")
 
             navn = get_value(df["navn"])
             org_form = get_value(df["org_form"])
@@ -3134,29 +3268,35 @@ class Naeringsspesifikasjon(ModuleBase):
 
         @callback(
             Output(
-                component_id="nspek-info-card-virksomhetstype",
+                component_id=f"{module_id}-nspek-info-card-virksomhetstype",
                 component_property="value",
             ),
             Output(
-                component_id="nspek-info-card-regeltypeforaarsregnskap",
+                component_id=f"{module_id}-nspek-info-card-regeltypeforaarsregnskap",
                 component_property="value",
             ),
             Output(
-                component_id="nspek-info-card-regnskapspliktstype",
+                component_id=f"{module_id}-nspek-info-card-regnskapspliktstype",
                 component_property="value",
             ),
-            Output(component_id="nspek-info-card-start", component_property="value"),
-            Output(component_id="nspek-info-card-slutt", component_property="value"),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("nspek-versjon-dropdown", "value"),
+            Output(
+                component_id=f"{module_id}-nspek-info-card-start",
+                component_property="value",
+            ),
+            Output(
+                component_id=f"{module_id}-nspek-info-card-slutt",
+                component_property="value",
+            ),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
         )
         def create_info_cards_virksomhet(
-            aar: str, orgnr_foretak: str, sekvensnummer: int
+            unit_data: dict | None, sekvensnummer: int
         ) -> tuple[str, str, str, str, str]:
             """Returns a tuple of strings with the values for info cards for the top of the nspek module.
             These cards will hold virksomhetsinfo for the foretak.
             """
+            orgnr_foretak, aar = _extract_unit(unit_data)
             if not aar or not orgnr_foretak or not sekvensnummer:
                 return "", "", "", "", ""
 
@@ -3191,17 +3331,17 @@ class Naeringsspesifikasjon(ModuleBase):
 
         @callback(
             Output(
-                component_id="nspek-info-card-skjoennslignet",
+                component_id=f"{module_id}-nspek-info-card-skjoennslignet",
                 component_property="value",
             ),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
         )
         def create_info_cards_skjoennslignet(
-            aar: str, orgnr_foretak: str, sekvensnummer: int
+            unit_data: dict | None, sekvensnummer: int
         ) -> str:
             """Returns a with the values for info card skjoennslignet inn the nspek module."""
+            orgnr_foretak, aar = _extract_unit(unit_data)
             if not aar or not orgnr_foretak or not sekvensnummer:
                 return ""
 
@@ -3223,17 +3363,17 @@ class Naeringsspesifikasjon(ModuleBase):
 
         @callback(
             Output(
-                component_id="nspek-info-card-konstruert",
+                component_id=f"{module_id}-nspek-info-card-konstruert",
                 component_property="value",
             ),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
         )
         def create_info_cards_konstruert(
-            aar: str, orgnr_foretak: str, sekvensnummer: int
+            unit_data: dict | None, sekvensnummer: int
         ) -> str:
             """Returns whether the selected NSPEK version is constructed."""
+            orgnr_foretak, aar = _extract_unit(unit_data)
             if not aar or not orgnr_foretak or not sekvensnummer:
                 return ""
 
@@ -3252,33 +3392,31 @@ class Naeringsspesifikasjon(ModuleBase):
             return "Ja"
 
         @callback(
-            Output("nspek-balansedata-grid", "rowData"),
-            Output("nspek-balansedata-grid", "columnDefs"),
+            Output(f"{module_id}-nspek-balansedata-grid", "rowData"),
+            Output(f"{module_id}-nspek-balansedata-grid", "columnDefs"),
             # Input("btn-hent-data", "n_clicks"),
-            Input("refresh-manager", "data"),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("toggle-show-blank-values-balanse", "value"),
-            Input("nspek-versjon-dropdown", "value"),
-            Input("nspek-versjon-dropdown-compare", "value"),
-            Input("toggle-show-petroleum-fields-balanse", "value"),
+            Input(f"{module_id}-refresh-manager", "data"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-toggle-show-blank-values-balanse", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown-compare", "value"),
+            Input(f"{module_id}-toggle-show-petroleum-fields-balanse", "value"),
         )
         def show_balanseregnskap(
             # n_clicks,
             refresh_data,
-            aar: str,
-            orgnr_foretak: str,
+            unit_data: dict | None,
             toggle_blank: list[str],
             sekvensnummer: int,
             sekvens_compare: int | None,
             toggle_petroleum: list[str],
         ):
-
-            if not aar or not orgnr_foretak:
-                raise PreventUpdate
-
             if refresh_data and refresh_data.get("status") == "invalid_search":
                 return [], []
+
+            orgnr_foretak, aar = _extract_unit(unit_data)
+            if not aar or not orgnr_foretak:
+                raise PreventUpdate
 
             df = build_regnskap_dataframe(
                 regnskapstype="balanseregnskap",
@@ -3298,35 +3436,33 @@ class Naeringsspesifikasjon(ModuleBase):
             return row_data, column_defs
 
         @callback(
-            Output("nspek-resultatdata-grid", "rowData"),
-            Output("nspek-resultatdata-grid", "columnDefs"),
+            Output(f"{module_id}-nspek-resultatdata-grid", "rowData"),
+            Output(f"{module_id}-nspek-resultatdata-grid", "columnDefs"),
             # Input("btn-hent-data", "n_clicks"),
-            Input("refresh-manager", "data"),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("toggle-show-blank-values-resultat", "value"),
-            Input("nspek-versjon-dropdown", "value"),
-            Input("nspek-versjon-dropdown-compare", "value"),
-            Input("toggle-show-petroleum-fields-resultat", "value"),
-            Input("toggle-show-ifrs-fields-resultat", "value"),
+            Input(f"{module_id}-refresh-manager", "data"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-toggle-show-blank-values-resultat", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown-compare", "value"),
+            Input(f"{module_id}-toggle-show-petroleum-fields-resultat", "value"),
+            Input(f"{module_id}-toggle-show-ifrs-fields-resultat", "value"),
         )
         def show_resultatregnskap(
             # n_clicks,
             refresh_data,
-            aar: str,
-            orgnr_foretak: str,
+            unit_data: dict | None,
             toggle_blank: list[str],
             sekvensnummer: int,
             sekvens_compare: int | None,
             toggle_petroleum: list[str],
             toggle_ifrs: list[str],
         ):
-
-            if not aar or not orgnr_foretak:
-                raise PreventUpdate
-
             if refresh_data and refresh_data.get("status") == "invalid_search":
                 return [], []
+
+            orgnr_foretak, aar = _extract_unit(unit_data)
+            if not aar or not orgnr_foretak:
+                raise PreventUpdate
 
             df = build_regnskap_dataframe(
                 regnskapstype="resultatregnskap",
@@ -3347,30 +3483,29 @@ class Naeringsspesifikasjon(ModuleBase):
             return row_data, column_defs
 
         @callback(
-            Output("nspek-varelager-grid", "rowData"),
-            Output("nspek-varelager-grid", "columnDefs"),
+            Output(f"{module_id}-nspek-varelager-grid", "rowData"),
+            Output(f"{module_id}-nspek-varelager-grid", "columnDefs"),
             # Input("btn-hent-data", "n_clicks"),
-            Input("refresh-manager", "data"),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("nspek-versjon-dropdown", "value"),
-            Input("nspek-versjon-dropdown-compare", "value"),
-            Input("nspek-versjon-dropdown-compare", "options"),
+            Input(f"{module_id}-refresh-manager", "data"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown-compare", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown-compare", "options"),
         )
         def show_varelager(
             # n_clicks,
             refresh_data,
-            aar: str,
-            orgnr_foretak: str,
+            unit_data: dict | None,
             sekvensnummer: int,
             sekvens_compare: int | None,
             compare_options: list | None,
         ):
-            if not aar or not orgnr_foretak or not sekvensnummer:
-                raise PreventUpdate
-
             if refresh_data and refresh_data.get("status") == "invalid_search":
                 return [], []
+
+            orgnr_foretak, aar = _extract_unit(unit_data)
+            if not aar or not orgnr_foretak or not sekvensnummer:
+                raise PreventUpdate
 
             df = build_varelager_dataframe(
                 orgnr_foretak=orgnr_foretak,
@@ -3406,13 +3541,19 @@ class Naeringsspesifikasjon(ModuleBase):
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
-            Output("refresh-manager", "data", allow_duplicate=True),
-            Output("modal-negative-value", "is_open", allow_duplicate=True),
-            Output("pending-regnskap-edit", "data", allow_duplicate=True),
-            Output("negative-value-modal-body", "children"),
-            Input("nspek-balansedata-grid", "cellValueChanged"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Output(
+                f"{module_id}-modal-negative-value", "is_open", allow_duplicate=True
+            ),
+            Output(f"{module_id}-pending-regnskap-edit", "data", allow_duplicate=True),
+            Output(
+                f"{module_id}-negative-value-modal-body",
+                "children",
+                allow_duplicate=True,
+            ),
+            Input(f"{module_id}-nspek-balansedata-grid", "cellValueChanged"),
             State("alert_store", "data"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def edit_balanseregnskap(edited, alert_store, refresh_data):
@@ -3427,13 +3568,19 @@ class Naeringsspesifikasjon(ModuleBase):
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
-            Output("refresh-manager", "data", allow_duplicate=True),
-            Output("modal-negative-value", "is_open", allow_duplicate=True),
-            Output("pending-regnskap-edit", "data", allow_duplicate=True),
-            Output("negative-value-modal-body", "children", allow_duplicate=True),
-            Input("nspek-resultatdata-grid", "cellValueChanged"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Output(
+                f"{module_id}-modal-negative-value", "is_open", allow_duplicate=True
+            ),
+            Output(f"{module_id}-pending-regnskap-edit", "data", allow_duplicate=True),
+            Output(
+                f"{module_id}-negative-value-modal-body",
+                "children",
+                allow_duplicate=True,
+            ),
+            Input(f"{module_id}-nspek-resultatdata-grid", "cellValueChanged"),
             State("alert_store", "data"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def edit_resultatregnskap(edited, alert_store, refresh_data):
@@ -3447,14 +3594,16 @@ class Naeringsspesifikasjon(ModuleBase):
             )
 
         @callback(
-            Output("modal-negative-value", "is_open", allow_duplicate=True),
-            Output("pending-regnskap-edit", "data", allow_duplicate=True),
+            Output(
+                f"{module_id}-modal-negative-value", "is_open", allow_duplicate=True
+            ),
+            Output(f"{module_id}-pending-regnskap-edit", "data", allow_duplicate=True),
             Output("alert_store", "data", allow_duplicate=True),
-            Output("refresh-manager", "data", allow_duplicate=True),
-            Input("btn-confirm-negative-edit", "n_clicks"),
-            State("pending-regnskap-edit", "data"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Input(f"{module_id}-btn-confirm-negative-edit", "n_clicks"),
+            State(f"{module_id}-pending-regnskap-edit", "data"),
             State("alert_store", "data"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def confirm_negative(_, pending, alert_store, refresh_data):
@@ -3511,9 +3660,11 @@ class Naeringsspesifikasjon(ModuleBase):
             return False, None, alert_store, refresh_data
 
         @callback(
-            Output("modal-negative-value", "is_open", allow_duplicate=True),
-            Output("pending-regnskap-edit", "data", allow_duplicate=True),
-            Input("btn-cancel-negative-edit", "n_clicks"),
+            Output(
+                f"{module_id}-modal-negative-value", "is_open", allow_duplicate=True
+            ),
+            Output(f"{module_id}-pending-regnskap-edit", "data", allow_duplicate=True),
+            Input(f"{module_id}-btn-cancel-negative-edit", "n_clicks"),
             prevent_initial_call=True,
         )
         def cancel_negative(_):
@@ -3524,29 +3675,19 @@ class Naeringsspesifikasjon(ModuleBase):
             return False, None
 
         @callback(
-            Output("nspek-info-card-organisasjonsnummer", "value"),
-            Output("nspek-info-card-aar", "value"),
-            Input("var-ident", "value"),
-            Input("var-aar", "value"),
-        )
-        def sync_ui_fields(orgnr, aar):
-            if not orgnr or not aar:
-                raise PreventUpdate
-
-            return orgnr, aar
-
-        @callback(
             self.variableselector.get_output_object("ident"),
             self.variableselector.get_output_object("aar"),
             self.variableselector.get_output_object("foretak"),
-            Output("refresh-manager", "data", allow_duplicate=True),
+            Output(f"{module_id}-unit-store", "data", allow_duplicate=True),
+            Output(f"{module_id}-window-title", "children", allow_duplicate=True),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
             Output("alert_store", "data", allow_duplicate=True),
             # Input("btn-hent-data", "n_clicks"),
-            Input("nspek-info-card-organisasjonsnummer", "n_submit"),
-            Input("nspek-info-card-aar", "n_submit"),
-            State("nspek-info-card-organisasjonsnummer", "value"),
-            State("nspek-info-card-aar", "value"),
-            State("refresh-manager", "data"),
+            Input(f"{module_id}-nspek-info-card-organisasjonsnummer", "n_submit"),
+            Input(f"{module_id}-nspek-info-card-aar", "n_submit"),
+            State(f"{module_id}-nspek-info-card-organisasjonsnummer", "value"),
+            State(f"{module_id}-nspek-info-card-aar", "value"),
+            State(f"{module_id}-refresh-manager", "data"),
             State("alert_store", "data"),
             prevent_initial_call=True,
         )
@@ -3574,6 +3715,8 @@ class Naeringsspesifikasjon(ModuleBase):
                     no_update,
                     no_update,
                     no_update,
+                    None,
+                    label,
                     refresh_data,
                     [
                         create_alert(msg_org, "warning", ephemeral=True),
@@ -3588,6 +3731,8 @@ class Naeringsspesifikasjon(ModuleBase):
                     no_update,
                     no_update,
                     no_update,
+                    None,
+                    label,
                     refresh_data,
                     [
                         create_alert(msg_aar, "warning", ephemeral=True),
@@ -3601,6 +3746,8 @@ class Naeringsspesifikasjon(ModuleBase):
                     no_update,
                     no_update,
                     no_update,
+                    None,
+                    label,
                     refresh_data,
                     [
                         create_alert(
@@ -3621,6 +3768,8 @@ class Naeringsspesifikasjon(ModuleBase):
                     no_update,
                     no_update,
                     no_update,
+                    None,
+                    label,
                     refresh_data,
                     [
                         create_alert(
@@ -3633,20 +3782,33 @@ class Naeringsspesifikasjon(ModuleBase):
                 )
 
             refresh_data = trigger_refresh(refresh_data, "valid_search")
+            unit_payload = {
+                "ident": orgnr,
+                "aar": str(aar),
+                "ts": time.time_ns(),
+            }
 
-            return orgnr, aar, orgnr, refresh_data, alert_store
+            return (
+                orgnr,
+                aar,
+                orgnr,
+                unit_payload,
+                f"{label} - {orgnr} ({aar})",
+                refresh_data,
+                alert_store,
+            )
 
         @callback(
-            Output("nspek-versjon-dropdown", "options"),
-            Output("nspek-versjon-dropdown", "value"),
-            Input("var-ident", "value"),
-            Input("var-aar", "value"),
-            Input("refresh-manager", "data"),
+            Output(f"{module_id}-nspek-versjon-dropdown", "options"),
+            Output(f"{module_id}-nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-refresh-manager", "data"),
         )
-        def load_versions(orgnr, aar, refresh_data):
+        def load_versions(unit_data: dict | None, refresh_data):
             if refresh_data and refresh_data.get("status") == "invalid_search":
                 return [], None
 
+            orgnr, aar = _extract_unit(unit_data)
             if not orgnr or not aar:
                 raise PreventUpdate
 
@@ -3691,60 +3853,55 @@ class Naeringsspesifikasjon(ModuleBase):
             return options, default_value
 
         @callback(
-            Output("nspek-version-warning", "style"),
-            Output("nspek-version-warning", "children"),
-            Output("nspek-version-warning-closed", "data"),
-            Input("nspek-versjon-dropdown", "value"),
-            Input("var-ident", "value"),
-            Input("var-aar", "value"),
-            Input("close-version-warning", "n_clicks"),
-            State("nspek-version-warning-closed", "data"),
+            Output(f"{module_id}-nspek-version-warning", "style"),
+            Output(f"{module_id}-nspek-version-warning-closed", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-close-version-warning", "n_clicks"),
         )
-        def toggle_version_warning(selected_sekvens, orgnr, aar, close_clicks, closed):
-            if close_clicks:
-                return {"display": "none"}, "", True
+        def toggle_version_warning(
+            selected_sekvens, unit_data: dict | None, close_clicks
+        ):
+            if (
+                ctx.triggered_id == f"{module_id}-close-version-warning"
+                and close_clicks
+            ):
+                return {"display": "none"}, True
 
+            orgnr, aar = _extract_unit(unit_data)
             if not selected_sekvens or not orgnr or not aar:
-                return {"display": "none"}, "", False
+                return {"display": "none"}, False
 
             with get_nspek_connection() as conn:
                 if not has_data(conn, orgnr, aar):
-                    return {"display": "none"}, "", False
+                    return {"display": "none"}, False
 
                 df = get_versions(conn, orgnr, aar)
 
             if df.empty:
-                return {"display": "none"}, "", False
+                return {"display": "none"}, False
 
             latest_sekvens = df.sort_values(
                 by=["dato_mottatt", "sekvensnummer"], ascending=[False, False]
             ).iloc[0]["sekvensnummer"]
 
             if selected_sekvens != latest_sekvens:
-                return (
-                    {"display": "flex"},
-                    self.create_dialog(
-                        variant="info",
-                        title="Ikke siste versjon",
-                        message="Du ser nå ikke på siste innsendte versjon i NSPEK. Hvis du vil se site versjon må du velge den i listen over.",
-                    ),
-                    False,
-                )
+                return {"display": "flex"}, False
 
-            return {"display": "none"}, "", False
+            return {"display": "none"}, False
 
         @callback(
-            Output("nspek-versjon-dropdown-compare", "options"),
-            Output("nspek-versjon-dropdown-compare", "value"),
-            Input("var-ident", "value"),
-            Input("var-aar", "value"),
-            Input("refresh-manager", "data"),
+            Output(f"{module_id}-nspek-versjon-dropdown-compare", "options"),
+            Output(f"{module_id}-nspek-versjon-dropdown-compare", "value"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-refresh-manager", "data"),
         )
-        def load_compare_options(orgnr, aar, refresh_data):
+        def load_compare_options(unit_data: dict | None, refresh_data):
 
             if refresh_data and refresh_data.get("status") == "invalid_search":
                 return [], None
 
+            orgnr, aar = _extract_unit(unit_data)
             if not orgnr or not aar:
                 raise PreventUpdate
 
@@ -3833,24 +3990,26 @@ class Naeringsspesifikasjon(ModuleBase):
             return options, None
 
         @callback(
-            Output("btn-vis-editeringslogg", "disabled"),
-            Input("nspek-tabs", "value"),
+            Output(f"{module_id}-btn-vis-editeringslogg", "disabled"),
+            Input(f"{module_id}-nspek-tabs", "value"),
         )
         def toggle_editeringslogg_button(active_tab):
             return active_tab not in ["Resultat", "Balanse"]
 
         @callback(
-            Output("nspek-editeringslogg-grid", "rowData"),
-            Output("modal-editeringslogg-title", "children"),
-            Input("btn-vis-editeringslogg", "n_clicks"),
-            State("nspek-versjon-dropdown", "value"),
-            State("nspek-tabs", "value"),
-            State("var-ident", "value"),
+            Output(f"{module_id}-nspek-editeringslogg-grid", "rowData"),
+            Output(f"{module_id}-modal-editeringslogg-title", "children"),
+            Input(f"{module_id}-btn-vis-editeringslogg", "n_clicks"),
+            State(f"{module_id}-nspek-versjon-dropdown", "value"),
+            State(f"{module_id}-nspek-tabs", "value"),
+            State(f"{module_id}-unit-store", "data"),
             prevent_initial_call=True,
         )
-        def load_logg(n_clicks, sekvensnummer, active_tab, orgnr):
+        def load_logg(n_clicks, sekvensnummer, active_tab, unit_data: dict | None):
             if not sekvensnummer:
                 raise PreventUpdate
+
+            orgnr, _ = _extract_unit(unit_data)
 
             if active_tab == "Balanse":
                 table = "balanseregnskap.tema_balanse_hist"
@@ -3894,15 +4053,22 @@ class Naeringsspesifikasjon(ModuleBase):
             return df.to_dict("records"), title
 
         @callback(
-            Output("kommentar-text", "value"),
-            Output("nspek-info-card-endret-av", "value"),
-            Output("nspek-info-card-endret-dato", "value"),
-            Input("var-ident", "value"),
-            Input("alert_store", "data"),
+            Output(f"{module_id}-kommentar-text", "value"),
+            Output(f"{module_id}-nspek-info-card-endret-av", "value"),
+            Output(f"{module_id}-nspek-info-card-endret-dato", "value"),
+            Output(f"{module_id}-modal-kommentarer-title", "children"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-refresh-manager", "data"),
         )
-        def load_kommentar(orgnr, alert_store):
+        def load_kommentar(unit_data: dict | None, refresh_data):
+            if refresh_data and refresh_data.get("status") == "invalid_search":
+                return "", "", "", "Kommentarer"
+
+            orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 raise PreventUpdate
+
+            title = f"Kommentarer ({orgnr})"
 
             query = f"""
                 SELECT
@@ -3925,7 +4091,7 @@ class Naeringsspesifikasjon(ModuleBase):
             df = pd.DataFrame(rows, columns=columns)
 
             if df.empty:
-                return "", "", ""
+                return "", "", "", title
 
             row = df.iloc[0]
 
@@ -3939,24 +4105,30 @@ class Naeringsspesifikasjon(ModuleBase):
                 else ""
             )
 
-            return kommentar, endret_av, endret_dato
+            return kommentar, endret_av, endret_dato, title
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
-            Input("btn-save-kommentar", "n_clicks"),
-            State("var-ident", "value"),
-            State("kommentar-text", "value"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Input(f"{module_id}-btn-save-kommentar", "n_clicks"),
+            State(f"{module_id}-unit-store", "data"),
+            State(f"{module_id}-kommentar-text", "value"),
             State("alert_store", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
-        def save_kommentar(n_clicks, orgnr, kommentar, alert_store):
+        def save_kommentar(
+            n_clicks, unit_data: dict | None, kommentar, alert_store, refresh_data
+        ):
             if not self.can_write:
                 raise PreventUpdate
 
+            orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 raise PreventUpdate
 
             kommentar = kommentar or ""
+            alert_store = alert_store or []
 
             query_deactivate = f"""
                 UPDATE nspek_core.kommentarfelt_test_2
@@ -4000,6 +4172,7 @@ class Naeringsspesifikasjon(ModuleBase):
                     create_alert("Kommentar lagret", "success", ephemeral=True),
                     *alert_store,
                 ]
+                refresh_data = trigger_refresh(refresh_data, "general_comment")
 
             except Exception as e:
                 alert_store = [
@@ -4010,28 +4183,30 @@ class Naeringsspesifikasjon(ModuleBase):
                     ),
                     *alert_store,
                 ]
+                return alert_store, no_update
 
-            return alert_store
+            return alert_store, refresh_data
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
-            Output("input-felt", "value"),
-            Output("input-felt-kommentar", "value"),
-            Output("refresh-manager", "data", allow_duplicate=True),
-            Input("btn-save-feltkommentar", "n_clicks"),
-            State("var-ident", "value"),
-            State("input-felt", "value"),
-            State("input-felt-kommentar", "value"),
+            Output(f"{module_id}-input-felt", "value"),
+            Output(f"{module_id}-input-felt-kommentar", "value"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Input(f"{module_id}-btn-save-feltkommentar", "n_clicks"),
+            State(f"{module_id}-unit-store", "data"),
+            State(f"{module_id}-input-felt", "value"),
+            State(f"{module_id}-input-felt-kommentar", "value"),
             State("alert_store", "data"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def save_feltkommentar(
-            n_clicks, orgnr, felt, kommentar, alert_store, refresh_data
+            n_clicks, unit_data: dict | None, felt, kommentar, alert_store, refresh_data
         ):
             if not self.can_write:
                 raise PreventUpdate
 
+            orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 raise PreventUpdate
 
@@ -4043,6 +4218,7 @@ class Naeringsspesifikasjon(ModuleBase):
                     ],
                     None,
                     "",
+                    no_update,
                 )
 
             try:
@@ -4055,6 +4231,7 @@ class Naeringsspesifikasjon(ModuleBase):
                     ],
                     None,
                     "",
+                    no_update,
                 )
 
             kommentar = kommentar or ""
@@ -4116,14 +4293,22 @@ class Naeringsspesifikasjon(ModuleBase):
             return alert_store, None, "", refresh_data
 
         @callback(
-            Output("nspek-feltkommentar-grid", "rowData"),
-            Input("var-ident", "value"),
-            Input("btn-save-feltkommentar", "n_clicks"),
-            Input("refresh-manager", "data"),
-            Input("toggle-show-inactive", "value"),
+            Output(f"{module_id}-nspek-feltkommentar-grid", "rowData"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-btn-save-feltkommentar", "n_clicks"),
+            Input(f"{module_id}-refresh-manager", "data"),
+            Input(f"{module_id}-toggle-show-inactive", "value"),
         )
-        def load_feltkommentarer(orgnr, _, refresh_data, toggle_inactive):
+        def load_feltkommentarer(
+            unit_data: dict | None, _, refresh_data, toggle_inactive
+        ):
+            if (
+                isinstance(refresh_data, dict)
+                and refresh_data.get("status") == "invalid_search"
+            ):
+                return []
 
+            orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 raise PreventUpdate
 
@@ -4163,22 +4348,27 @@ class Naeringsspesifikasjon(ModuleBase):
             return df.to_dict("records")
 
         @callback(
-            Output("nspek-feltkommentar-grid", "rowData", allow_duplicate=True),
+            Output(
+                f"{module_id}-nspek-feltkommentar-grid",
+                "rowData",
+                allow_duplicate=True,
+            ),
             Output("alert_store", "data", allow_duplicate=True),
-            Output("refresh-manager", "data", allow_duplicate=True),
-            Input("nspek-feltkommentar-grid", "cellValueChanged"),
-            State("var-ident", "value"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Input(f"{module_id}-nspek-feltkommentar-grid", "cellValueChanged"),
+            State(f"{module_id}-unit-store", "data"),
             State("alert_store", "data"),
-            State("toggle-show-inactive", "value"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-toggle-show-inactive", "value"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def toggle_feltkommentar_aktiv(
-            edited, orgnr, alert_store, toggle_inactive, refresh_data
+            edited, unit_data: dict | None, alert_store, toggle_inactive, refresh_data
         ):
             if not self.can_write:
                 raise PreventUpdate
 
+            orgnr, _ = _extract_unit(unit_data)
             logger.debug(f"edited: {edited}\norgnr: {orgnr}\n")
 
             refresh_data = refresh_data or {}
@@ -4233,7 +4423,7 @@ class Naeringsspesifikasjon(ModuleBase):
                 refresh_data = trigger_refresh(refresh_data, "comments")
 
                 return (
-                    load_feltkommentarer(orgnr, None, edited, toggle_inactive),
+                    load_feltkommentarer(unit_data, None, edited, toggle_inactive),
                     alert_store,
                     refresh_data,
                 )
@@ -4251,17 +4441,18 @@ class Naeringsspesifikasjon(ModuleBase):
                 ]
 
                 return (
-                    load_feltkommentarer(orgnr, None, edited, toggle_inactive),
+                    load_feltkommentarer(unit_data, None, edited, toggle_inactive),
                     alert_store,
                     refresh_data,
                 )
 
         @callback(
-            Output("toggle-show-petroleum-fields-balanse", "value"),
-            Output("toggle-show-petroleum-fields-resultat", "value"),
-            Input("var-ident", "value"),
+            Output(f"{module_id}-toggle-show-petroleum-fields-balanse", "value"),
+            Output(f"{module_id}-toggle-show-petroleum-fields-resultat", "value"),
+            Input(f"{module_id}-unit-store", "data"),
         )
-        def set_default_petroleum_toggle(orgnr):
+        def set_default_petroleum_toggle(unit_data: dict | None):
+            orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 return [], []
 
@@ -4271,18 +4462,17 @@ class Naeringsspesifikasjon(ModuleBase):
             return [], []
 
         @callback(
-            Output("toggle-show-ifrs-fields-resultat", "value"),
-            Input("var-aar", "value"),
-            Input("var-ident", "value"),
-            Input("nspek-versjon-dropdown", "value"),
-            Input("nspek-versjon-dropdown-compare", "value"),
+            Output(f"{module_id}-toggle-show-ifrs-fields-resultat", "value"),
+            Input(f"{module_id}-unit-store", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
+            Input(f"{module_id}-nspek-versjon-dropdown-compare", "value"),
         )
         def set_default_ifrs_toggle(
-            aar: str,
-            orgnr_foretak: str,
+            unit_data: dict | None,
             sekvensnummer: int,
             sekvens_compare: int | None,
         ):
+            orgnr_foretak, aar = _extract_unit(unit_data)
             if not aar or not orgnr_foretak or not sekvensnummer:
                 return []
 
@@ -4296,25 +4486,14 @@ class Naeringsspesifikasjon(ModuleBase):
             return []
 
         @callback(
-            Output("modal-generell-kommentar-historikk", "is_open"),
-            Input("btn-generell-kommentar-historikk", "n_clicks"),
-            Input("close-generell-historikk", "n_clicks"),
-            State("modal-generell-kommentar-historikk", "is_open"),
-        )
-        def toggle_modal_kommentar_historikk(open_click, close_click, is_open):
-            if open_click or close_click:
-                return not is_open
-            return is_open
-
-        @callback(
-            Output("generell-kommentar-historikk-grid", "rowData"),
-            Output("modal-generell-kommentar-historikk-title", "children"),
-            Input("btn-generell-kommentar-historikk", "n_clicks"),
-            State("var-ident", "value"),
+            Output(f"{module_id}-generell-kommentar-historikk-grid", "rowData"),
+            Output(f"{module_id}-modal-generell-kommentar-historikk-title", "children"),
+            Input(f"{module_id}-btn-generell-kommentar-historikk", "n_clicks"),
+            State(f"{module_id}-unit-store", "data"),
             prevent_initial_call=True,
         )
-        def load_kommentar_historikk(n_clicks, orgnr):
-
+        def load_kommentar_historikk(n_clicks, unit_data: dict | None):
+            orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 raise PreventUpdate
 
@@ -4353,18 +4532,25 @@ class Naeringsspesifikasjon(ModuleBase):
 
         @callback(
             Output(
-                "generell-kommentar-historikk-grid", "rowData", allow_duplicate=True
+                f"{module_id}-generell-kommentar-historikk-grid",
+                "rowData",
+                allow_duplicate=True,
             ),
             Output("alert_store", "data", allow_duplicate=True),
-            Input("generell-kommentar-historikk-grid", "cellValueChanged"),
-            State("var-ident", "value"),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
+            Input(f"{module_id}-generell-kommentar-historikk-grid", "cellValueChanged"),
+            State(f"{module_id}-unit-store", "data"),
             State("alert_store", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
-        def toggle_kommentar_aktiv(edited, orgnr, alert_store):
+        def toggle_kommentar_aktiv(
+            edited, unit_data: dict | None, alert_store, refresh_data
+        ):
             if not self.can_write:
                 raise PreventUpdate
 
+            orgnr, _ = _extract_unit(unit_data)
             if not edited or not orgnr:
                 raise PreventUpdate
 
@@ -4433,8 +4619,9 @@ class Naeringsspesifikasjon(ModuleBase):
                     create_alert(msg, "success", ephemeral=True),
                     *(alert_store or []),
                 ]
+                refresh_data = trigger_refresh(refresh_data, "general_comment")
 
-                return df.to_dict("records"), alert_store
+                return df.to_dict("records"), alert_store, refresh_data
 
             except Exception as e:
                 logger.error(e, exc_info=True)
@@ -4448,14 +4635,14 @@ class Naeringsspesifikasjon(ModuleBase):
                     *(alert_store or []),
                 ]
 
-                return no_update, alert_store
+                return no_update, alert_store, no_update
 
         @callback(
-            Output("nspek-kontrollutslag-grid", "rowData"),
-            Output("nspek-kontrollutslag-tab", "className"),
-            Input("run-controls-btn", "n_clicks"),
-            Input("refresh-manager", "data"),
-            Input("nspek-versjon-dropdown", "value"),
+            Output(f"{module_id}-nspek-kontrollutslag-grid", "rowData"),
+            Output(f"{module_id}-nspek-kontrollutslag-tab", "className"),
+            Input(f"{module_id}-run-controls-btn", "n_clicks"),
+            Input(f"{module_id}-refresh-manager", "data"),
+            Input(f"{module_id}-nspek-versjon-dropdown", "value"),
         )
         def load_or_run_kontrollutslag(n_clicks, refresh_data, sekvensnummer):
             base_class = "nspek-kontrollutslag-tab"
@@ -4477,7 +4664,7 @@ class Naeringsspesifikasjon(ModuleBase):
                     ["aar", "kontrollid"]
                 ).to_dict("index")
 
-                if ctx.triggered_id == "run-controls-btn":
+                if ctx.triggered_id == f"{module_id}-run-controls-btn":
                     if not self.can_write:
                         raise PreventUpdate
                     run_all_controls_for_sekvensnummer(conn, int(sekvensnummer))
@@ -4508,51 +4695,11 @@ class Naeringsspesifikasjon(ModuleBase):
             return df.to_dict("records"), tab_class
 
         @callback(
-            Output("alert_store", "data", allow_duplicate=True),
-            Output("refresh-manager", "data", allow_duplicate=True),
-            Input("var-ident", "value"),
-            Input("var-aar", "value"),
-            State("alert_store", "data"),
-            State("refresh-manager", "data"),
-            prevent_initial_call=True,
-        )
-        def validate_nspek_data_exists(orgnr, aar, alert_store, refresh_data):
-            """Validates that orgnr/year exists in NSPEK registrering table.
-
-            Example use: triggered when variable selector updates.
-            """
-            alert_store = alert_store or []
-
-            if not orgnr or not aar:
-                raise PreventUpdate
-
-            with get_nspek_connection() as conn:
-                nspek_has_data = has_data(conn, orgnr, aar)
-
-            if not nspek_has_data:
-                refresh_data = trigger_refresh(refresh_data, "invalid_search")
-
-                alert_store = [
-                    create_alert(
-                        (f"Ingen data funnet for orgnr {orgnr} og år {aar} i NSPEK"),
-                        "warning",
-                        ephemeral=True,
-                    ),
-                    *alert_store,
-                ]
-
-                return alert_store, refresh_data
-
-            refresh_data = trigger_refresh(refresh_data, "valid_search")
-
-            return alert_store, refresh_data
-
-        @callback(
-            Output("feltkommentar-store", "data"),
-            Input("nspek-resultatdata-grid", "cellClicked"),
-            Input("nspek-balansedata-grid", "cellClicked"),
-            State("nspek-resultatdata-grid", "rowData"),
-            State("nspek-balansedata-grid", "rowData"),
+            Output(f"{module_id}-feltkommentar-store", "data"),
+            Input(f"{module_id}-nspek-resultatdata-grid", "cellClicked"),
+            Input(f"{module_id}-nspek-balansedata-grid", "cellClicked"),
+            State(f"{module_id}-nspek-resultatdata-grid", "rowData"),
+            State(f"{module_id}-nspek-balansedata-grid", "rowData"),
             prevent_initial_call=True,
         )
         def open_feltkommentar_modal(
@@ -4564,12 +4711,12 @@ class Naeringsspesifikasjon(ModuleBase):
 
             trigger = ctx.triggered_id
 
-            if trigger == "nspek-resultatdata-grid":
+            if trigger == f"{module_id}-nspek-resultatdata-grid":
                 cell = resultat_cell
                 rows = resultat_rows
                 grid = "resultat"
 
-            elif trigger == "nspek-balansedata-grid":
+            elif trigger == f"{module_id}-nspek-balansedata-grid":
                 cell = balanse_cell
                 rows = balanse_rows
                 grid = "balanse"
@@ -4599,13 +4746,13 @@ class Naeringsspesifikasjon(ModuleBase):
             }
 
         @callback(
-            Output("feltkommentar-modal", "is_open"),
-            Output("feltkommentar-modal-title", "children"),
-            Output("feltkommentar-modal-textarea", "value"),
-            Output("feltkommentar-modal-delete", "style"),
-            Input("feltkommentar-store", "data"),
-            Input("feltkommentar-modal-cancel", "n_clicks"),
-            Input("feltkommentar-modal-save", "n_clicks"),
+            Output(f"{module_id}-feltkommentar-modal", "is_open"),
+            Output(f"{module_id}-feltkommentar-modal-title", "children"),
+            Output(f"{module_id}-feltkommentar-modal-textarea", "value"),
+            Output(f"{module_id}-feltkommentar-modal-delete", "style"),
+            Input(f"{module_id}-feltkommentar-store", "data"),
+            Input(f"{module_id}-feltkommentar-modal-cancel", "n_clicks"),
+            Input(f"{module_id}-feltkommentar-modal-save", "n_clicks"),
             prevent_initial_call=True,
         )
         def toggle_feltkommentar_modal(store, cancel, save):
@@ -4613,9 +4760,9 @@ class Naeringsspesifikasjon(ModuleBase):
             trigger = ctx.triggered_id
 
             if trigger in [
-                "feltkommentar-modal-cancel",
-                "feltkommentar-modal-save",
-                "feltkommentar-modal-delete",
+                f"{module_id}-feltkommentar-modal-cancel",
+                f"{module_id}-feltkommentar-modal-save",
+                f"{module_id}-feltkommentar-modal-delete",
             ]:
                 return False, "", "", {"display": "none"}
 
@@ -4636,9 +4783,9 @@ class Naeringsspesifikasjon(ModuleBase):
             )
 
         @callback(
-            Output("feltkommentar-modal-save", "disabled"),
-            Input("feltkommentar-modal-textarea", "value"),
-            State("feltkommentar-store", "data"),
+            Output(f"{module_id}-feltkommentar-modal-save", "disabled"),
+            Input(f"{module_id}-feltkommentar-modal-textarea", "value"),
+            State(f"{module_id}-feltkommentar-store", "data"),
             prevent_initial_call=True,
         )
         def toggle_feltkommentar_modal_save(text, store):
@@ -4653,21 +4800,21 @@ class Naeringsspesifikasjon(ModuleBase):
             return (text or "").strip() == (original or "").strip()
 
         @callback(
-            Output("refresh-manager", "data", allow_duplicate=True),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
             Output("alert_store", "data", allow_duplicate=True),
-            Input("feltkommentar-modal-save", "n_clicks"),
-            State("feltkommentar-modal-textarea", "value"),
-            State("feltkommentar-store", "data"),
-            State("var-ident", "value"),
+            Input(f"{module_id}-feltkommentar-modal-save", "n_clicks"),
+            State(f"{module_id}-feltkommentar-modal-textarea", "value"),
+            State(f"{module_id}-feltkommentar-store", "data"),
+            State(f"{module_id}-unit-store", "data"),
             State("alert_store", "data"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def save_feltkommentar_modal(
             n_clicks,
             kommentar,
             store,
-            orgnr,
+            unit_data: dict | None,
             alert_store,
             refresh_data,
         ):
@@ -4675,6 +4822,7 @@ class Naeringsspesifikasjon(ModuleBase):
             if not self.can_write:
                 raise PreventUpdate
 
+            orgnr, _ = _extract_unit(unit_data)
             if not store or not orgnr:
                 raise PreventUpdate
 
@@ -4758,26 +4906,27 @@ class Naeringsspesifikasjon(ModuleBase):
             return refresh_data, alert_store
 
         @callback(
-            Output("refresh-manager", "data", allow_duplicate=True),
+            Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
             Output("alert_store", "data", allow_duplicate=True),
-            Output("feltkommentar-modal", "is_open", allow_duplicate=True),
-            Input("feltkommentar-modal-delete", "n_clicks"),
-            State("feltkommentar-store", "data"),
-            State("var-ident", "value"),
+            Output(f"{module_id}-feltkommentar-modal", "is_open", allow_duplicate=True),
+            Input(f"{module_id}-feltkommentar-modal-delete", "n_clicks"),
+            State(f"{module_id}-feltkommentar-store", "data"),
+            State(f"{module_id}-unit-store", "data"),
             State("alert_store", "data"),
-            State("refresh-manager", "data"),
+            State(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
         def deactivate_feltkommentar_modal(
             n_clicks,
             store,
-            orgnr,
+            unit_data: dict | None,
             alert_store,
             refresh_data,
         ):
             if not self.can_write:
                 raise PreventUpdate
 
+            orgnr, _ = _extract_unit(unit_data)
             if not store or not orgnr:
                 raise PreventUpdate
 
@@ -4837,46 +4986,24 @@ class Naeringsspesifikasjon(ModuleBase):
                     True,
                 )
 
-
         clientside_callback(
-            """
-            function(refreshData) {
+            f"""
+            function(refreshData) {{
                 if (
                     refreshData &&
                     refreshData.close_search_windows &&
                     window.nspekCloseSearchWindows
-                ) {
+                ) {{
                     window.nspekCloseSearchWindows(
-                        refreshData.close_search_windows
+                        refreshData.close_search_windows,
+                        "{module_id}-window"
                     );
-                }
+                }}
 
                 return "";
-            }
+            }}
             """,
-            Output("desktop-window-command-sink", "children"),
-            Input("refresh-manager", "data"),
+            Output(f"{module_id}-desktop-window-command-sink", "children"),
+            Input(f"{module_id}-refresh-manager", "data"),
             prevent_initial_call=True,
         )
-            
-        if "tema" in VariableSelector._variableselectoroptions:
-
-            @callback(
-                Output("nspek-tabs", "value"),
-                *self.variableselector.get_input(["tema"]),
-                prevent_initial_call=True,
-            )
-            def update_nspek_tab(tema):
-                tema_to_tab = {
-                    "resultat": "Resultat",
-                    "balanse": "Balanse",
-                    "varelager": "Varelager",
-                    "kontrollutslag": "Kontrollutslag",
-                }
-
-                tab = tema_to_tab.get(str(tema).strip().casefold())
-
-                if tab is None:
-                    raise PreventUpdate
-
-                return tab

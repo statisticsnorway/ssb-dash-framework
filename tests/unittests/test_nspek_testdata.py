@@ -2,7 +2,15 @@
 
 import tempfile
 from pathlib import Path
+from typing import Any
 
+from dash.development.base_component import Component
+
+from ssb_dash_framework import VariableSelectorConfig
+from ssb_dash_framework import main_layout
+from ssb_dash_framework.modules.nspek import Naeringsspesifikasjon
+from ssb_dash_framework.modules.nspek import NspekControls
+from ssb_dash_framework.modules.nspek import NspekControlView
 from ssb_dash_framework.modules.nspek.nspek_dashboard import VIRKSOMHETSTYPE_LABELS
 from ssb_dash_framework.modules.nspek.nspek_dashboard import NspekDashboard
 from ssb_dash_framework.modules.nspek.nspek_dashboard import construct_sequence
@@ -10,6 +18,8 @@ from ssb_dash_framework.modules.nspek.nspek_dashboard import get_nspek_distribut
 from ssb_dash_framework.modules.nspek.nspek_dashboard import get_nspek_kpis
 from ssb_dash_framework.modules.nspek.nspek_utils import get_nspek_connection
 from ssb_dash_framework.modules.nspek.nspek_utils import set_nspek_sqlite_connection
+from ssb_dash_framework.setup.variableselector.time_unit import TimeUnit
+from ssb_dash_framework.setup.variableselector.time_unit import TimeUnitType
 from ssb_dash_framework_testdata.nspek import build_db
 
 EXPECTED_TABLES = {
@@ -180,3 +190,61 @@ def test_nspek_sqlite_seeding_and_connection() -> None:
 
     finally:
         db_path.unlink(missing_ok=True)
+
+
+def _collect_component_ids(node: Any) -> list[str]:
+    ids: list[str] = []
+    if isinstance(node, Component):
+        comp_id = getattr(node, "id", None)
+        if comp_id is not None:
+            ids.append(str(comp_id))
+        children = getattr(node, "children", None)
+        if isinstance(children, (list, tuple)):
+            for child in children:
+                ids.extend(_collect_component_ids(child))
+        elif children is not None:
+            ids.extend(_collect_component_ids(children))
+    elif isinstance(node, (list, tuple)):
+        for item in node:
+            ids.extend(_collect_component_ids(item))
+    return ids
+
+
+def test_nspek_multi_window_unique_ids() -> None:
+    VariableSelectorConfig(
+        time_units=TimeUnit(name="aar", frequency=TimeUnitType.YEAR),
+        ident="ident",
+        secondary_idents=["foretak", "tema"],
+    )
+
+    perioder = ["aar"]
+    nspek = Naeringsspesifikasjon(time_units=perioder, db_user=None)
+    assert nspek.desktop_window is True
+    assert nspek.multi_window is True
+    assert nspek.max_windows == 5
+    assert len(nspek._pool_module_ids) == 5
+
+    dashboard = NspekDashboard(time_units=perioder)
+    control_view = NspekControlView(time_units=perioder, control_class=NspekControls)
+
+    app_layout = main_layout(
+        window_list=[nspek],
+        tab_list=[dashboard, control_view],
+        default_values={
+            "aar": "2024",
+            "ident": "999000002",
+            "foretak": "999000002",
+            "tema": "Resultat",
+        },
+    )
+
+    all_ids = _collect_component_ids(app_layout)
+    duplicates = [cid for cid in set(all_ids) if all_ids.count(cid) > 1]
+    assert (
+        not duplicates
+    ), f"Duplicate component IDs found in NSPEK layout: {duplicates}"
+    for slot_id in nspek._pool_module_ids:
+        assert f"{slot_id}-window" in all_ids
+        assert f"{slot_id}-editeringslogg-window" in all_ids
+        assert f"{slot_id}-kommentarer-window" in all_ids
+        assert f"{slot_id}-generell-kommentar-historikk-window" in all_ids

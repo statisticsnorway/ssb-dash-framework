@@ -93,6 +93,7 @@
     saveWindowState(win);
 
     win.style.display = "none";
+    win.dataset.opened = "false";
     win.dataset.minimized = "false";
     win.dataset.closed = "true";
     win.classList.remove("active-window");
@@ -110,18 +111,30 @@
   // Lukk underordnede vinduer ved nytt søk
   // --------------------------------------------------
 
-  let lastSearchWindowCloseSignal = null;
+  const lastSearchWindowCloseSignals = new Map();
 
-  window.nspekCloseSearchWindows = function (signal) {
+  window.nspekCloseSearchWindows = function (signal, parentWindowId = null) {
+    const signalKey = parentWindowId || "__global__";
     if (
       signal === null ||
       signal === undefined ||
-      signal === lastSearchWindowCloseSignal
+      signal === lastSearchWindowCloseSignals.get(signalKey)
     ) {
       return;
     }
 
-    lastSearchWindowCloseSignal = signal;
+    lastSearchWindowCloseSignals.set(signalKey, signal);
+
+    if (parentWindowId) {
+      document
+        .querySelectorAll(".desktop-window[data-parent-window]")
+        .forEach((win) => {
+          if (win.dataset.parentWindow === parentWindowId) {
+            closeDesktopWindow(win);
+          }
+        });
+      return;
+    }
 
     const childWindows = Array.from(
       document.querySelectorAll(
@@ -700,6 +713,9 @@
   function openWindow(win, parentWindow = null) {
     if (!win) return;
 
+    const wasClosed =
+      win.dataset.opened !== "true" || win.dataset.closed === "true";
+
     setWindowParent(win, parentWindow);
 
     initializeWindow(win);
@@ -711,9 +727,55 @@
     win.dataset.closed = "false";
 
     getWorkArea();
+
+    if (
+      wasClosed &&
+      !win.classList.contains("maximized") &&
+      win.dataset.snapped !== "true"
+    ) {
+      const visibleWindows = Array.from(
+        document.querySelectorAll(".desktop-window")
+      ).filter(
+        (other) =>
+          other !== win &&
+          other.style.display !== "none" &&
+          other.dataset.minimized !== "true" &&
+          other.dataset.closed !== "true"
+      );
+
+      let rect = getWindowRect(win);
+      let attempts = 0;
+      while (
+        attempts < 6 &&
+        visibleWindows.some((other) => {
+          const otherRect = getWindowRect(other);
+          return (
+            Math.abs(otherRect.left - rect.left) < 12 &&
+            Math.abs(otherRect.top - rect.top) < 12
+          );
+        })
+      ) {
+        rect = {
+          ...rect,
+          left: rect.left + 30,
+          top: rect.top + 30,
+        };
+        win.style.left = `${rect.left}px`;
+        win.style.top = `${rect.top}px`;
+        attempts += 1;
+      }
+    }
+
     clampWindowToWorkArea(win);
     bringToFront(win);
     updateMainLayoutHeight();
+
+    if (wasClosed) {
+      const openSignal = document.getElementById(
+        `${getModuleId(win)}-window-open-signal`
+      );
+      openSignal?.click();
+    }
   }
 
   // --------------------------------------------------
@@ -1525,6 +1587,29 @@
         sidebarPrefix.length,
         -sidebarSuffix.length
       );
+
+      const poolWindows = Array.from(
+        document.querySelectorAll(
+          `.desktop-window[data-pool-group="${moduleId}"]`
+        )
+      );
+
+      if (poolWindows.length > 0) {
+        const availableWindow = poolWindows.find(
+          (w) => w.dataset.opened !== "true" || w.dataset.closed === "true"
+        );
+
+        if (availableWindow) {
+          openWindow(availableWindow, null);
+        } else {
+          const limitSignal = document.getElementById(
+            `${moduleId}-pool-limit-signal`
+          );
+          limitSignal?.click();
+        }
+
+        return;
+      }
 
       const win = document.getElementById(`${moduleId}-window`);
 

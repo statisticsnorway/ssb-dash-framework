@@ -3850,7 +3850,9 @@ Aarsregnskap
 }
 
 #tab-aarsregnskap-input-orgnr,
-#tab-aarsregnskap-input-aar {
+#tab-aarsregnskap-input-aar,
+[id$="-tab-aarsregnskap-input-orgnr"],
+[id$="-tab-aarsregnskap-input-aar"] {
   max-width: 10rem;
 }
 
@@ -3881,7 +3883,8 @@ Aarsregnskap
   overflow: hidden;
 }
 
-#tab-aarsregnskap-img-container {
+#tab-aarsregnskap-img-container,
+[id$="-tab-aarsregnskap-img-container"] {
   padding: 15px;
   width: 60%;
   flex: 1;
@@ -3889,7 +3892,8 @@ Aarsregnskap
   overflow-y: scroll;
 }
 
-#tab-aarsregnskap-img-container img {
+#tab-aarsregnskap-img-container img,
+[id$="-tab-aarsregnskap-img-container"] img {
   width: 100%;
   display: block;
   margin-bottom: 12px;
@@ -3897,7 +3901,8 @@ Aarsregnskap
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
-#tab-aarsregnskap-zoom-slider {
+#tab-aarsregnskap-zoom-slider,
+[id$="-tab-aarsregnskap-zoom-slider"] {
   padding: 15px;
   width: 450px;
 }
@@ -3910,13 +3915,15 @@ Aarsregnskap
   padding: 15px;
 }
 
-#tab-aarsregnskap-brreg-link .btn {
+#tab-aarsregnskap-brreg-link .btn,
+[id$="-tab-aarsregnskap-brreg-link"] .btn {
   padding: 10px;
   margin-top: 15px;
   font-size: 15px;
 }
 
-#tab-aarsregnskap-zoom-controls .btn {
+#tab-aarsregnskap-zoom-controls .btn,
+[id$="-tab-aarsregnskap-zoom-controls"] .btn {
   background-color: #686868;
   color: #ffffff;
   border: none;
@@ -3929,7 +3936,8 @@ Aarsregnskap
   padding: 0;
 }
 
-#tab-aarsregnskap-zoom-controls {
+#tab-aarsregnskap-zoom-controls,
+[id$="-tab-aarsregnskap-zoom-controls"] {
   padding: 15px;
   background-color: #3d3d3d;
   width: 59%;
@@ -3940,7 +3948,8 @@ Aarsregnskap
   margin-left: 15px;
 }
 
-#tab-aarsregnskap-zoom-controls .btn:hover {
+#tab-aarsregnskap-zoom-controls .btn:hover,
+[id$="-tab-aarsregnskap-zoom-controls"] .btn:hover {
   background-color: #505050;
   align-items: center;
   justify-content: center;
@@ -3949,19 +3958,22 @@ Aarsregnskap
   padding: 0 !important;
 }
 
-#tab-aarsregnskap-zoom-label {
+#tab-aarsregnskap-zoom-label,
+[id$="-tab-aarsregnskap-zoom-label"] {
   color: white;
   font-size: 0.9rem;
   min-width: 40px;
   text-align: center;
 }
 
-.desktop-window #tab-aarsregnskap-img-container {
+.desktop-window #tab-aarsregnskap-img-container,
+.desktop-window [id$="-tab-aarsregnskap-img-container"] {
     width: 100%;
     box-sizing: border-box;
 }
 
-.desktop-window #tab-aarsregnskap-zoom-controls {
+.desktop-window #tab-aarsregnskap-zoom-controls,
+.desktop-window [id$="-tab-aarsregnskap-zoom-controls"] {
     width: 100%;
     margin-left: 0;
     box-sizing: border-box;

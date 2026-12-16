@@ -86,7 +86,7 @@ class NspekControlView(ModuleBase):
                         dbc.Col(
                             dbc.Button(
                                 "Oppdater visning",
-                                id=f"{self.module_number}-kontroll-refresh",
+                                id=f"{self.module_id}-kontroll-refresh",
                                 className="ssb-btn primary-btn",
                             ),
                             width="auto",
@@ -94,7 +94,7 @@ class NspekControlView(ModuleBase):
                         dbc.Col(
                             dbc.Button(
                                 "Kjør kontroller (kan ta tid)",
-                                id=f"{self.module_number}-kontroll-run-button",
+                                id=f"{self.module_id}-kontroll-run-button",
                                 className="ssb-btn primary-btn",
                             ),
                             width="auto",
@@ -105,7 +105,7 @@ class NspekControlView(ModuleBase):
                 ),
                 dbc.Row(
                     dcc.Loading(
-                        id=f"{self.module_number}-kontroller-loading",
+                        id=f"{self.module_id}-kontroller-loading",
                         type="default",
                         color="#00824D",
                         overlay_style={
@@ -115,7 +115,7 @@ class NspekControlView(ModuleBase):
                         children=[
                             dbc.Col(
                                 dag.AgGrid(
-                                    id=f"{self.module_number}-kontroller",
+                                    id=f"{self.module_id}-kontroller",
                                     defaultColDef=default_col_def,
                                     className="ag-theme-alpine ag-theme-ssb mb-2 header-style-on-filter",
                                     dashGridOptions={
@@ -134,7 +134,7 @@ class NspekControlView(ModuleBase):
                 html.Hr(),
                 dbc.Row(
                     dcc.Loading(
-                        id=f"{self.module_number}-kontrollutslag-loading",
+                        id=f"{self.module_id}-kontrollutslag-loading",
                         type="default",
                         color="#00824D",
                         overlay_style={
@@ -144,7 +144,7 @@ class NspekControlView(ModuleBase):
                         children=[
                             dbc.Col(
                                 dag.AgGrid(
-                                    id=f"{self.module_number}-kontrollutslag",
+                                    id=f"{self.module_id}-kontrollutslag",
                                     defaultColDef=default_col_def,
                                     className="ag-theme-alpine ag-theme-ssb mb-2 header-style-on-filter",
                                     dashGridOptions={
@@ -258,7 +258,7 @@ class NspekControlView(ModuleBase):
 
         @callback(
             Output("alert_store", "data", allow_duplicate=True),
-            Input(f"{self.module_number}-kontroll-run-button", "n_clicks"),
+            Input(f"{self.module_id}-kontroll-run-button", "n_clicks"),
             State("alert_store", "data"),
             prevent_initial_call=True,
         )
@@ -275,13 +275,13 @@ class NspekControlView(ModuleBase):
             ]
 
         @callback(
-            Output(f"{self.module_number}-kontroller", "rowData"),
-            Output(f"{self.module_number}-kontroller", "columnDefs"),
-            Output(f"{self.module_number}-kontroller", "selectedRows"),
+            Output(f"{self.module_id}-kontroller", "rowData"),
+            Output(f"{self.module_id}-kontroller", "columnDefs"),
+            Output(f"{self.module_id}-kontroller", "selectedRows"),
             Output("alert_store", "data", allow_duplicate=True),
-            Input(f"{self.module_number}-kontroll-refresh", "n_clicks"),
-            Input(f"{self.module_number}-kontroll-run-button", "n_clicks"),
-            State(f"{self.module_number}-kontroller", "selectedRows"),
+            Input(f"{self.module_id}-kontroll-refresh", "n_clicks"),
+            Input(f"{self.module_id}-kontroll-run-button", "n_clicks"),
+            State(f"{self.module_id}-kontroller", "selectedRows"),
             State("alert_store", "data"),
             *self.variableselector.get_state(self.time_units),
             prevent_initial_call="initial_duplicate",
@@ -298,7 +298,7 @@ class NspekControlView(ModuleBase):
                 applies_to_subset=subset,
             )
 
-            if ctx.triggered_id == f"{self.module_number}-kontroll-run-button":
+            if ctx.triggered_id == f"{self.module_id}-kontroll-run-button":
                 if hasattr(instance, "run_all_controls"):
                     instance.run_all_controls()
 
@@ -322,12 +322,12 @@ class NspekControlView(ModuleBase):
             )
 
         @callback(
-            Output(f"{self.module_number}-kontrollutslag", "rowData"),
-            Output(f"{self.module_number}-kontrollutslag", "columnDefs"),
-            Output(f"{self.module_number}-kontrollutslag", "filterModel"),
+            Output(f"{self.module_id}-kontrollutslag", "rowData"),
+            Output(f"{self.module_id}-kontrollutslag", "columnDefs"),
+            Output(f"{self.module_id}-kontrollutslag", "filterModel"),
             self.variableselector.get_output_object("tema"),
-            Input(f"{self.module_number}-kontroller", "selectedRows"),
-            State(f"{self.module_number}-kontrollutslag", "filterModel"),
+            Input(f"{self.module_id}-kontroller", "selectedRows"),
+            State(f"{self.module_id}-kontrollutslag", "filterModel"),
             prevent_initial_call=True,
         )
         def get_kontrollutslag(selected, current_filter_model):
@@ -382,7 +382,7 @@ class NspekControlView(ModuleBase):
                 self.variableselector.get_output_object(output)
                 for output in self.outputs
             ],
-            Input(f"{self.module_number}-kontrollutslag", "selectedRows"),
+            Input(f"{self.module_id}-kontrollutslag", "selectedRows"),
             prevent_initial_call="initial_duplicate",
         )
         def output_to_varselector(

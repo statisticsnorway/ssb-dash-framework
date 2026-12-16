@@ -715,11 +715,11 @@ class NspekDashboard(ModuleBase):
     """The Naeringsspesifikasjon module lets you view the nspek/naeringsspesifikasjon for a specified foretak (var-ident)."""
 
     _id_number: ClassVar[int] = 0
-    _required_variables: ClassVar[
-        list[str]
-    ] = [  # Used for validating that the variable selector has the required variables set. These are hard-coded in the module_callbacks.
-        "foretak",
-    ]
+    _required_variables: ClassVar[list[str]] = (
+        [  # Used for validating that the variable selector has the required variables set. These are hard-coded in the module_callbacks.
+            "foretak",
+        ]
+    )
 
     def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
         """Explanation of module."""
@@ -758,7 +758,7 @@ class NspekDashboard(ModuleBase):
                     className="input-wrapper",
                     children=[
                         dbc.Input(
-                            id=component_id,
+                            id=f"{self.module_id}-{component_id}",
                             type=var_type,
                         )
                     ],
@@ -778,7 +778,7 @@ class NspekDashboard(ModuleBase):
             children=[
                 html.Span(title, className="dropdown-label"),
                 dcc.Dropdown(
-                    id=component_id,
+                    id=f"{self.module_id}-{component_id}",
                     className="ssb-dropdown",
                     options=options,
                     value=value,
@@ -798,7 +798,7 @@ class NspekDashboard(ModuleBase):
             className="ssb-checkbox d-flex align-items-center",
             children=[
                 dcc.Checklist(
-                    id=component_id,
+                    id=f"{self.module_id}-{component_id}",
                     options=[{"label": "", "value": value}],
                     value=[value] if checked else [],
                 ),
@@ -827,7 +827,7 @@ class NspekDashboard(ModuleBase):
                 ),
                 html.Button(
                     "✕",
-                    id="close-version-warning",
+                    id=f"{self.module_id}-close-version-warning",
                     n_clicks=0,
                     className="dialog-close",
                 ),
@@ -902,7 +902,7 @@ class NspekDashboard(ModuleBase):
                 className="card-title",
             ),
             html.Div(
-                id=component_id,
+                id=f"{self.module_id}-{component_id}",
                 className="nspek-dashboard-kpi-value",
             ),
         ]
@@ -927,7 +927,7 @@ class NspekDashboard(ModuleBase):
                     className="clickable top-orientation",
                 )
             ],
-            id=card_id,
+            id=f"{self.module_id}-{card_id}" if card_id else None,
             n_clicks=0 if card_id else None,
             className="ssb-card nspek-dashboard-kpi-card",
         )
@@ -942,17 +942,18 @@ class NspekDashboard(ModuleBase):
         glossary_text: str | None = None,
     ) -> html.Div:
         """Create a desktop window containing KPI information and an AG Grid."""
-        refresh_button_id = f"{grid_id}-refresh"
-        count_id = f"{grid_id}-count"
+        full_grid_id = f"{self.module_id}-{grid_id}"
+        refresh_button_id = f"{full_grid_id}-refresh"
+        count_id = f"{full_grid_id}-count"
 
         return create_desktop_window(
-            module_id=module_id,
+            module_id=f"{self.module_id}-{module_id}",
             icon=DashIconify(icon="feather:bar-chart-2", width=24),
             title=html.Span(
                 title,
                 className="modal-title-text",
             ),
-            open_button_id=open_button_id,
+            open_button_id=f"{self.module_id}-{open_button_id}",
             width="1200px",
             height="800px",
             children=[
@@ -972,7 +973,7 @@ class NspekDashboard(ModuleBase):
                                         icon="/proxy/8000/assets/test.svg",
                                         subtitle="foretak",
                                         time_text="",
-                                        time_id=f"{grid_id}-year",
+                                        time_id=f"{full_grid_id}-year",
                                         glossary_text=glossary_text,
                                     ),
                                     md=10,
@@ -999,7 +1000,7 @@ class NspekDashboard(ModuleBase):
                         ),
                         html.Div(
                             dcc.Loading(
-                                id=f"{grid_id}-loading",
+                                id=f"{full_grid_id}-loading",
                                 className="nspek-loading",
                                 type="default",
                                 color="#00824D",
@@ -1018,7 +1019,7 @@ class NspekDashboard(ModuleBase):
                                 },
                                 children=[
                                     AgGrid(
-                                        id=grid_id,
+                                        id=full_grid_id,
                                         columnDefs=column_defs,
                                         defaultColDef={
                                             "sortable": True,
@@ -1075,10 +1076,10 @@ class NspekDashboard(ModuleBase):
     def create_construct_window(self):
         """Create desktop window for sequence construction."""
         return create_desktop_window(
-            module_id="nspek-dashboard-construct",
+            module_id=f"{self.module_id}-nspek-dashboard-construct",
             title="Konstruer sekvens",
             icon=DashIconify(icon="feather:terminal", width=24),
-            open_button_id="nspek-dashboard-construct",
+            open_button_id=f"{self.module_id}-nspek-dashboard-construct",
             width="1000px",
             height="850px",
             children=html.Div(
@@ -1101,7 +1102,7 @@ class NspekDashboard(ModuleBase):
                             dbc.Col(
                                 dbc.Button(
                                     "Konstruer",
-                                    id="nspek-dashboard-construct-submit",
+                                    id=f"{self.module_id}-nspek-dashboard-construct-submit",
                                     className="ssb-btn primary-btn",
                                     disabled=True,
                                 ),
@@ -1118,7 +1119,7 @@ class NspekDashboard(ModuleBase):
                         className="ssb-text-area",
                         children=[
                             dcc.Loading(
-                                id="nspek-dashboard-construct-loading",
+                                id=f"{self.module_id}-nspek-dashboard-construct-loading",
                                 color="#00824D",
                                 overlay_style={
                                     "visibility": "visible",
@@ -1126,7 +1127,7 @@ class NspekDashboard(ModuleBase):
                                 },
                                 children=[
                                     dbc.Textarea(
-                                        id="nspek-dashboard-construct-orgnr",
+                                        id=f"{self.module_id}-nspek-dashboard-construct-orgnr",
                                         placeholder=(
                                             "Eksempel:\n"
                                             "979443137\n"
@@ -1143,7 +1144,7 @@ class NspekDashboard(ModuleBase):
                                         },
                                     ),
                                     html.Div(
-                                        id="nspek-dashboard-construct-loading-trigger",
+                                        id=f"{self.module_id}-nspek-dashboard-construct-loading-trigger",
                                         style={"display": "none"},
                                     ),
                                 ],
@@ -1158,7 +1159,7 @@ class NspekDashboard(ModuleBase):
                         className="text-muted",
                     ),
                     html.Div(
-                        id="nspek-dashboard-construct-result",
+                        id=f"{self.module_id}-nspek-dashboard-construct-result",
                         className="mt-3 nspek-construct-result-container",
                     ),
                 ],
@@ -1191,15 +1192,15 @@ class NspekDashboard(ModuleBase):
 
         if glossary_text:
             glossary_button_id = {
-                "type": "nspek-glossary-button",
+                "type": f"{self.module_id}-nspek-glossary-button",
                 "index": component_id,
             }
             glossary_close_id = {
-                "type": "nspek-glossary-close",
+                "type": f"{self.module_id}-nspek-glossary-close",
                 "index": component_id,
             }
             glossary_popup_id = {
-                "type": "nspek-glossary-popup",
+                "type": f"{self.module_id}-nspek-glossary-popup",
                 "index": component_id,
             }
 
@@ -1713,12 +1714,12 @@ class NspekDashboard(ModuleBase):
                                         [
                                             dbc.Button(
                                                 "Oppdater data",
-                                                id="nspek-dashboard-refresh",
+                                                id=f"{self.module_id}-nspek-dashboard-refresh",
                                                 className="ssb-btn primary-btn",
                                             ),
                                             dbc.Button(
                                                 "Konstruer",
-                                                id="nspek-dashboard-construct",
+                                                id=f"{self.module_id}-nspek-dashboard-construct",
                                                 className="ssb-btn primary-btn",
                                             ),
                                         ],
@@ -1747,7 +1748,7 @@ class NspekDashboard(ModuleBase):
                                         ),
                                         html.Div(
                                             dcc.Tabs(
-                                                id="nspek-dashboard-development-tabs",
+                                                id=f"{self.module_id}-nspek-dashboard-development-tabs",
                                                 value="figure",
                                                 children=[
                                                     dcc.Tab(
@@ -1755,7 +1756,7 @@ class NspekDashboard(ModuleBase):
                                                         value="figure",
                                                         children=[
                                                             dcc.Graph(
-                                                                id="nspek-dashboard-development-graph",
+                                                                id=f"{self.module_id}-nspek-dashboard-development-graph",
                                                                 config={
                                                                     "displayModeBar": False
                                                                 },
@@ -1767,7 +1768,7 @@ class NspekDashboard(ModuleBase):
                                                         value="table",
                                                         children=[
                                                             html.Div(
-                                                                id="nspek-dashboard-development-table"
+                                                                id=f"{self.module_id}-nspek-dashboard-development-table"
                                                             )
                                                         ],
                                                     ),
@@ -1790,7 +1791,7 @@ class NspekDashboard(ModuleBase):
                                             className="ssb-chart-title",
                                         ),
                                         dcc.Tabs(
-                                            id="nspek-dashboard-distribution-tabs",
+                                            id=f"{self.module_id}-nspek-dashboard-distribution-tabs",
                                             value="figure",
                                             children=[
                                                 dcc.Tab(
@@ -1798,7 +1799,7 @@ class NspekDashboard(ModuleBase):
                                                     value="figure",
                                                     children=[
                                                         dcc.Graph(
-                                                            id="nspek-dashboard-distribution-graph",
+                                                            id=f"{self.module_id}-nspek-dashboard-distribution-graph",
                                                             config={
                                                                 "displayModeBar": False
                                                             },
@@ -1810,7 +1811,7 @@ class NspekDashboard(ModuleBase):
                                                     value="table",
                                                     children=[
                                                         html.Div(
-                                                            id="nspek-dashboard-distribution-table"
+                                                            id=f"{self.module_id}-nspek-dashboard-distribution-table"
                                                         )
                                                     ],
                                                 ),
@@ -1854,36 +1855,37 @@ class NspekDashboard(ModuleBase):
 
     def module_callbacks(self) -> None:
         """Defines the callbacks for the Naeringsspesifikasjon module."""
+        module_id = self.module_id
 
         @callback(
             self.variableselector.get_output_object("ident"),
             self.variableselector.get_output_object("aar"),
             self.variableselector.get_output_object("foretak"),
             Output(
-                "nspek-dashboard-construct-result",
+                f"{module_id}-nspek-dashboard-construct-result",
                 "children",
             ),
             Output(
-                "nspek-dashboard-construct-loading-trigger",
+                f"{module_id}-nspek-dashboard-construct-loading-trigger",
                 "children",
             ),
             Input(
-                "nspek-dashboard-construct-submit",
+                f"{module_id}-nspek-dashboard-construct-submit",
                 "n_clicks",
             ),
             State(
-                "nspek-dashboard-construct-orgnr",
+                f"{module_id}-nspek-dashboard-construct-orgnr",
                 "value",
             ),
             State(
-                "nspek-dashboard-construct-aar",
+                f"{module_id}-nspek-dashboard-construct-aar",
                 "value",
             ),
             prevent_initial_call=True,
             running=[
                 (
                     Output(
-                        "nspek-dashboard-construct-orgnr",
+                        f"{module_id}-nspek-dashboard-construct-orgnr",
                         "readOnly",
                     ),
                     True,
@@ -1891,7 +1893,7 @@ class NspekDashboard(ModuleBase):
                 ),
                 (
                     Output(
-                        "nspek-dashboard-construct-submit",
+                        f"{module_id}-nspek-dashboard-construct-submit",
                         "disabled",
                         allow_duplicate=True,
                     ),
@@ -1900,7 +1902,7 @@ class NspekDashboard(ModuleBase):
                 ),
                 (
                     Output(
-                        "nspek-dashboard-construct-submit",
+                        f"{module_id}-nspek-dashboard-construct-submit",
                         "children",
                     ),
                     "Konstruerer …",
@@ -1908,7 +1910,7 @@ class NspekDashboard(ModuleBase):
                 ),
                 (
                     Output(
-                        "nspek-dashboard-construct-window-close",
+                        f"{module_id}-nspek-dashboard-construct-window-close",
                         "disabled",
                     ),
                     True,
@@ -2135,15 +2137,15 @@ class NspekDashboard(ModuleBase):
 
         @callback(
             Output(
-                "nspek-dashboard-construct-submit",
+                f"{module_id}-nspek-dashboard-construct-submit",
                 "disabled",
             ),
             Input(
-                "nspek-dashboard-construct-aar",
+                f"{module_id}-nspek-dashboard-construct-aar",
                 "value",
             ),
             Input(
-                "nspek-dashboard-construct-orgnr",
+                f"{module_id}-nspek-dashboard-construct-orgnr",
                 "value",
             ),
         )
@@ -2151,17 +2153,17 @@ class NspekDashboard(ModuleBase):
             return aar is None or not orgnr_text or not orgnr_text.strip()
 
         @callback(
-            Output("nspek-dashboard-total-grid-count", "children"),
-            Output("nspek-dashboard-ske-grid-count", "children"),
-            Output("nspek-dashboard-constructed-grid-count", "children"),
-            Output("nspek-dashboard-total-grid-year", "children"),
-            Output("nspek-dashboard-ske-grid-year", "children"),
-            Output("nspek-dashboard-constructed-grid-year", "children"),
-            Input("nspek-dashboard-aar", "value"),
-            Input("nspek-dashboard-refresh", "n_clicks"),
-            Input("nspek-dashboard-total-grid-refresh", "n_clicks"),
-            Input("nspek-dashboard-ske-grid-refresh", "n_clicks"),
-            Input("nspek-dashboard-constructed-grid-refresh", "n_clicks"),
+            Output(f"{module_id}-nspek-dashboard-total-grid-count", "children"),
+            Output(f"{module_id}-nspek-dashboard-ske-grid-count", "children"),
+            Output(f"{module_id}-nspek-dashboard-constructed-grid-count", "children"),
+            Output(f"{module_id}-nspek-dashboard-total-grid-year", "children"),
+            Output(f"{module_id}-nspek-dashboard-ske-grid-year", "children"),
+            Output(f"{module_id}-nspek-dashboard-constructed-grid-year", "children"),
+            Input(f"{module_id}-nspek-dashboard-aar", "value"),
+            Input(f"{module_id}-nspek-dashboard-refresh", "n_clicks"),
+            Input(f"{module_id}-nspek-dashboard-total-grid-refresh", "n_clicks"),
+            Input(f"{module_id}-nspek-dashboard-ske-grid-refresh", "n_clicks"),
+            Input(f"{module_id}-nspek-dashboard-constructed-grid-refresh", "n_clicks"),
         )
         def update_kpi_modal_counts(
             aar,
@@ -2185,9 +2187,9 @@ class NspekDashboard(ModuleBase):
             )
 
         @callback(
-            Output("nspek-dashboard-total-grid", "getRowsResponse"),
-            Input("nspek-dashboard-total-grid", "getRowsRequest"),
-            State("nspek-dashboard-aar", "value"),
+            Output(f"{module_id}-nspek-dashboard-total-grid", "getRowsResponse"),
+            Input(f"{module_id}-nspek-dashboard-total-grid", "getRowsRequest"),
+            State(f"{module_id}-nspek-dashboard-aar", "value"),
         )
         def load_total_kpi_rows(request, aar):
             if not request or aar is None:
@@ -2210,9 +2212,9 @@ class NspekDashboard(ModuleBase):
             }
 
         @callback(
-            Output("nspek-dashboard-ske-grid", "getRowsResponse"),
-            Input("nspek-dashboard-ske-grid", "getRowsRequest"),
-            State("nspek-dashboard-aar", "value"),
+            Output(f"{module_id}-nspek-dashboard-ske-grid", "getRowsResponse"),
+            Input(f"{module_id}-nspek-dashboard-ske-grid", "getRowsRequest"),
+            State(f"{module_id}-nspek-dashboard-aar", "value"),
         )
         def load_ske_kpi_rows(request, aar):
             if not request or aar is None:
@@ -2236,9 +2238,9 @@ class NspekDashboard(ModuleBase):
             }
 
         @callback(
-            Output("nspek-dashboard-constructed-grid", "getRowsResponse"),
-            Input("nspek-dashboard-constructed-grid", "getRowsRequest"),
-            State("nspek-dashboard-aar", "value"),
+            Output(f"{module_id}-nspek-dashboard-constructed-grid", "getRowsResponse"),
+            Input(f"{module_id}-nspek-dashboard-constructed-grid", "getRowsRequest"),
+            State(f"{module_id}-nspek-dashboard-aar", "value"),
         )
         def load_constructed_kpi_rows(request, aar):
             if not request or aar is None:
@@ -2262,15 +2264,15 @@ class NspekDashboard(ModuleBase):
             }
 
         @callback(
-            Output("nspek-dashboard-total-value", "children"),
-            Output("nspek-dashboard-ske-value", "children"),
-            Output("nspek-dashboard-constructed-value", "children"),
-            Output("nspek-dashboard-development-graph", "figure"),
-            Output("nspek-dashboard-development-table", "children"),
-            Output("nspek-dashboard-distribution-graph", "figure"),
-            Output("nspek-dashboard-distribution-table", "children"),
-            Input("nspek-dashboard-aar", "value"),
-            Input("nspek-dashboard-refresh", "n_clicks"),
+            Output(f"{module_id}-nspek-dashboard-total-value", "children"),
+            Output(f"{module_id}-nspek-dashboard-ske-value", "children"),
+            Output(f"{module_id}-nspek-dashboard-constructed-value", "children"),
+            Output(f"{module_id}-nspek-dashboard-development-graph", "figure"),
+            Output(f"{module_id}-nspek-dashboard-development-table", "children"),
+            Output(f"{module_id}-nspek-dashboard-distribution-graph", "figure"),
+            Output(f"{module_id}-nspek-dashboard-distribution-table", "children"),
+            Input(f"{module_id}-nspek-dashboard-aar", "value"),
+            Input(f"{module_id}-nspek-dashboard-refresh", "n_clicks"),
         )
         def update_nspek_dashboard(aar, _n_clicks):
             if aar is None:
@@ -2313,10 +2315,10 @@ class NspekDashboard(ModuleBase):
             self.variableselector.get_output_object("ident"),
             self.variableselector.get_output_object("aar"),
             self.variableselector.get_output_object("foretak"),
-            Input("nspek-dashboard-constructed-grid", "selectedRows"),
-            Input("nspek-dashboard-ske-grid", "selectedRows"),
-            Input("nspek-dashboard-total-grid", "selectedRows"),
-            State("nspek-dashboard-aar", "value"),
+            Input(f"{module_id}-nspek-dashboard-constructed-grid", "selectedRows"),
+            Input(f"{module_id}-nspek-dashboard-ske-grid", "selectedRows"),
+            Input(f"{module_id}-nspek-dashboard-total-grid", "selectedRows"),
+            State(f"{module_id}-nspek-dashboard-aar", "value"),
             prevent_initial_call="initial_duplicate",
         )
         def output_kpi_selection_to_varselector(
@@ -2326,9 +2328,9 @@ class NspekDashboard(ModuleBase):
             aar,
         ):
             selected_rows = {
-                "nspek-dashboard-constructed-grid": constructed_selected,
-                "nspek-dashboard-ske-grid": ske_selected,
-                "nspek-dashboard-total-grid": total_selected,
+                f"{module_id}-nspek-dashboard-constructed-grid": constructed_selected,
+                f"{module_id}-nspek-dashboard-ske-grid": ske_selected,
+                f"{module_id}-nspek-dashboard-total-grid": total_selected,
             }
 
             selected = selected_rows.get(ctx.triggered_id)
@@ -2357,15 +2359,15 @@ class NspekDashboard(ModuleBase):
 
         @callback(
             Output(
-                {"type": "nspek-glossary-popup", "index": MATCH},
+                {"type": f"{module_id}-nspek-glossary-popup", "index": MATCH},
                 "className",
             ),
             Input(
-                {"type": "nspek-glossary-button", "index": MATCH},
+                {"type": f"{module_id}-nspek-glossary-button", "index": MATCH},
                 "n_clicks",
             ),
             Input(
-                {"type": "nspek-glossary-close", "index": MATCH},
+                {"type": f"{module_id}-nspek-glossary-close", "index": MATCH},
                 "n_clicks",
             ),
             prevent_initial_call=True,
@@ -2377,7 +2379,7 @@ class NspekDashboard(ModuleBase):
             if triggered is None:
                 return "glossary-popup"
 
-            if triggered["type"] == "nspek-glossary-button":
+            if triggered["type"] == f"{module_id}-nspek-glossary-button":
                 return "glossary-popup open"
 
             return "glossary-popup"
