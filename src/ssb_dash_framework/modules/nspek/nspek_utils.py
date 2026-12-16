@@ -199,17 +199,11 @@ def set_nspek_sqlite_connection(database_path: str) -> None:
     _CONNECTION_CALLABLE_NSPEK = _wrap_ibis_sqlite
 
 
-def set_nspek_connection(
-    database_user: str | None = None,
-    pool_min_size: int = 1,
-    pool_max_size: int = 10,
-) -> None:
+def set_nspek_connection(database_user: str | None = None) -> None:
     """Helper function to configure a pooled connection to a postgres database.
 
     Args:
         database_user: Database user for the connection.
-        pool_min_size: The minimum size of the pool. Defaults to 1.
-        pool_max_size: The maximum size of the pool. Defaults to 10.
 
     Raises:
         TypeError: If the yielded connection object is not an Ibis BaseBackend.
@@ -237,21 +231,10 @@ def set_nspek_connection(
     # ``with get_nspek_connection() as conn:`` blocks -- nothing holds a pooled
     # connection across this reconfiguration.
     if isinstance(_CONNECTION_NSPEK, ConnectionPool):
-        existing_conninfo = _CONNECTION_NSPEK.conninfo
-        if isinstance(existing_conninfo, bytes):
-            existing_conninfo = existing_conninfo.decode("utf-8", errors="ignore")
-        if existing_conninfo == conn_url:
-            # Connection pool is already configured for this database user and URL, no need to recreate it.
-            return
-        # If a previous call configured a pool for a different user, close it
         atexit.unregister(_CONNECTION_NSPEK.close)
         _CONNECTION_NSPEK.close()
 
-    pool = ConnectionPool(
-        conninfo=conn_url,
-        min_size=pool_min_size,
-        max_size=pool_max_size,
-    )
+    pool = ConnectionPool(conninfo=conn_url, min_size=1, max_size=1)
     _CONNECTION_NSPEK = pool
 
     # psycopg_pool opens daemon worker ('pool-N-worker-M') and scheduler

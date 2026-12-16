@@ -1615,27 +1615,31 @@ def add_update_counts(conn, df):
     if df.empty:
         return df
 
-    sekvens_liste = df["sekvensnummer"].tolist()
+    try:
+        sekvens_liste = df["sekvensnummer"].tolist()
 
-    t = conn.table(
-        "v_update_counts",
-        database="nspek_core",
-    )
-
-    df_updates = (
-        t.filter(_.sekvensnummer.isin(sekvens_liste))
-        .select(
-            _.sekvensnummer,
-            _.antall_endringer,
+        t = conn.table(
+            "v_update_counts",
+            database="nspek_core",
         )
-        .execute()
-    )
 
-    df = df.merge(
-        df_updates,
-        on="sekvensnummer",
-        how="left",
-    )
+        df_updates = (
+            t.filter(_.sekvensnummer.isin(sekvens_liste))
+            .select(
+                _.sekvensnummer,
+                _.antall_endringer,
+            )
+            .execute()
+        )
+
+        df = df.merge(
+            df_updates,
+            on="sekvensnummer",
+            how="left",
+        )
+    except Exception as e:
+        logger.warning(f"Kunne ikke hente update counts: {e}")
+        df["antall_endringer"] = 0
 
     df["antall_endringer"] = df["antall_endringer"].fillna(0)
 
@@ -1650,21 +1654,25 @@ def get_constructed_sequences(
     if not sekvensnummer:
         return set()
 
-    config = TYPE_REGNSKAP_TABLE["registrering"]
+    try:
+        config = TYPE_REGNSKAP_TABLE["registrering"]
 
-    t = conn.table(
-        config["table"],
-        database=config["database"],
-    )
+        t = conn.table(
+            config["table"],
+            database=config["database"],
+        )
 
-    df = (
-        t.filter(_.sekvensnummer.isin(sekvensnummer) & (_.kilde == "K"))
-        .select(_.sekvensnummer)
-        .distinct()
-        .execute()
-    )
+        df = (
+            t.filter(_.sekvensnummer.isin(sekvensnummer) & (_.kilde == "K"))
+            .select(_.sekvensnummer)
+            .distinct()
+            .execute()
+        )
 
-    return set(df["sekvensnummer"].tolist())
+        return set(df["sekvensnummer"].tolist())
+    except Exception as e:
+        logger.warning(f"Kunne ikke hente konstruerte sekvenser: {e}")
+        return set()
 
 
 def get_available_years(conn, ident: str) -> list[int]:
@@ -1858,16 +1866,9 @@ class Naeringsspesifikasjon(ModuleBase):
 
     def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
         """Explanation of module."""
-        dapla_team = os.getenv("DAPLA_GROUP_CONTEXT")
-        if not db_user:
-            if dapla_team:
-                if dapla_team.endswith("-developers") or dapla_team == "nspek-developers":
-                    db_user = f"{dapla_team}@dapla-group-sa-p-ye.iam"
-                else:
-                    db_user = f"{dapla_team}-developers@dapla-group-sa-p-ye.iam"
-            else:
-                db_user = "strukt-naering-developers@dapla-group-sa-p-ye.iam"
-        self.db_user = db_user
+        self.db_user = (
+            db_user if db_user else "strukt-naering-developers@dapla-group-sa-p-ye.iam"
+        )
         self.can_write = self.db_user in WRITE_ENABLED_DB_USERS
         set_nspek_connection(self.db_user)
         self.icon = DashIconify(icon="feather:book", width=24)
@@ -3681,10 +3682,17 @@ class Naeringsspesifikasjon(ModuleBase):
             """
             return False, None
 
+        ident_out = self.variableselector.get_output_object("ident")
+        ident_out.allow_duplicate = True
+        aar_out = self.variableselector.get_output_object("aar")
+        aar_out.allow_duplicate = True
+        foretak_out = self.variableselector.get_output_object("foretak")
+        foretak_out.allow_duplicate = True
+
         @callback(
-            self.variableselector.get_output_object("ident"),
-            self.variableselector.get_output_object("aar"),
-            self.variableselector.get_output_object("foretak"),
+            ident_out,
+            aar_out,
+            foretak_out,
             Output(f"{module_id}-unit-store", "data", allow_duplicate=True),
             Output(f"{module_id}-window-title", "children", allow_duplicate=True),
             Output(f"{module_id}-refresh-manager", "data", allow_duplicate=True),
