@@ -1858,9 +1858,16 @@ class Naeringsspesifikasjon(ModuleBase):
 
     def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
         """Explanation of module."""
-        self.db_user = (
-            db_user if db_user else "strukt-naering-developers@dapla-group-sa-p-ye.iam"
-        )
+        dapla_team = os.getenv("DAPLA_GROUP_CONTEXT")
+        if not db_user:
+            if dapla_team:
+                if dapla_team.endswith("-developers") or dapla_team == "nspek-developers":
+                    db_user = f"{dapla_team}@dapla-group-sa-p-ye.iam"
+                else:
+                    db_user = f"{dapla_team}-developers@dapla-group-sa-p-ye.iam"
+            else:
+                db_user = "strukt-naering-developers@dapla-group-sa-p-ye.iam"
+        self.db_user = db_user
         self.can_write = self.db_user in WRITE_ENABLED_DB_USERS
         set_nspek_connection(self.db_user)
         self.icon = DashIconify(icon="feather:book", width=24)
