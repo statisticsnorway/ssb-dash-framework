@@ -1915,7 +1915,7 @@ class Naeringsspesifikasjon(ModuleBase):
     def create_dropdown_card(self, title: str, component_id: str):
         dropdown_card = html.Div(
             children=[
-                html.Label(title, className="input-label"),
+                html.Label(title, className="dropdown-label"),
                 dcc.Dropdown(
                     id=f"{self.module_id}-{component_id}",
                     className="ssb-dropdown",

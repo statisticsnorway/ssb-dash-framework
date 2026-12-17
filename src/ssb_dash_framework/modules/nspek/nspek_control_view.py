@@ -171,12 +171,12 @@ class NspekControlView(ModuleBase):
 
         fixed = {
             "aar": 100,
-            "ident": 100,
+            "ident": 140,
             "tema": 100,
             "sist_kjoert": 140,
             "aktiv": 100,
             "utslag": 80,
-            "verdi": 160,
+            "verdi": 200,
             "kontrollid": 220,
             "org_form": 120,
             "sn2025_1": 120,
@@ -248,9 +248,13 @@ class NspekControlView(ModuleBase):
 
             columns.append(col_def)
 
-        if columns:
-            columns[0]["checkboxSelection"] = True
-            columns[0]["headerCheckboxSelection"] = True
+            visible_columns = [
+                col for col in columns if not col.get("hide", False)
+            ]
+
+            if visible_columns:
+                visible_columns[0]["checkboxSelection"] = True
+                visible_columns[0]["headerCheckboxSelection"] = True
 
         return columns
 
