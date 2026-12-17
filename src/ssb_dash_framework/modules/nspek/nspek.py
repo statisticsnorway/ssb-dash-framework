@@ -1864,7 +1864,12 @@ class Naeringsspesifikasjon(ModuleBase):
         ]
     )
 
-    def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
+    def __init__(
+        self,
+        time_units: list[str],
+        db_user: str | None = None,
+        max_windows: int = 5,
+    ) -> None:
         """Explanation of module."""
         self.db_user = (
             db_user if db_user else "strukt-naering-developers@dapla-group-sa-p-ye.iam"
@@ -1883,7 +1888,7 @@ class Naeringsspesifikasjon(ModuleBase):
         ]
         logger.debug("TIME UNITS %s", self.time_units)
 
-        super().__init__(desktop_window=True, multi_window=True)
+        super().__init__(desktop_window=True, multi_window=True, max_windows=max_windows)
 
     def _is_valid(self) -> None:
         for var in Naeringsspesifikasjon._required_variables:

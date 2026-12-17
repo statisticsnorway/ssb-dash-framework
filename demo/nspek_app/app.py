@@ -70,6 +70,7 @@ window_list.extend(
         Naeringsspesifikasjon(
             time_units=perioder,
             db_user=None,  # Not needed since we are using sqlite connection
+            max_windows=2,
         ),
     ]
 )
