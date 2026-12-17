@@ -24,7 +24,7 @@ from dash_iconify import DashIconify
 from ibis import _
 
 from ...setup.variableselector import VariableSelector
-from ...utils import ModuleBase
+from ...utils import DesktopBase
 from ...utils.desktop_windows import desktop_window as create_desktop_window
 from .nspek_utils import get_nspek_connection
 
@@ -711,7 +711,7 @@ def get_nspek_distribution_data(aar: int) -> pd.DataFrame:
     )
 
 
-class NspekDashboard(ModuleBase):
+class NspekDashboard(DesktopBase):
     """The Naeringsspesifikasjon module lets you view the nspek/naeringsspesifikasjon for a specified foretak (var-ident)."""
 
     _id_number: ClassVar[int] = 0

@@ -469,7 +469,6 @@ The Naeringsspesifikasjon module lets you view the nspek/naeringsspesifikasjon f
 | --- | --- | --- | --- |
 | `time_units` | `list[str]` | required |  |
 | `db_user` | `str \| None` | `None` |  |
-| `max_windows` | `int` | `5` |  |
 
 ```yaml
 - type: Naeringsspesifikasjon

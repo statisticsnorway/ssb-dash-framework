@@ -60,6 +60,7 @@ from .setup import set_variables
 from .utils import AlertHandler
 from .utils import DebugInspector
 from .utils import DemoDataCreator
+from .utils import DesktopBase
 from .utils import ModuleBase
 from .utils import TabImplementation
 from .utils import WindowImplementation
@@ -103,6 +104,7 @@ __all__ = [
     "DataViewCustom",
     "DebugInspector",
     "DemoDataCreator",
+    "DesktopBase",
     "EditingTable",
     "EditorSettings",
     "FigureDisplay",

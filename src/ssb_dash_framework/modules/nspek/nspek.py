@@ -24,7 +24,7 @@ from ibis import _
 from pandas.core.frame import DataFrame
 
 from ...setup.variableselector import VariableSelector
-from ...utils import ModuleBase
+from ...utils import DesktopBase
 from ...utils.alert_handler import create_alert
 from ...utils.desktop_windows import desktop_window as create_desktop_window
 from .nspek_control_engine import run_all_controls_for_sekvensnummer
@@ -1760,7 +1760,7 @@ def handle_regnskap_edit(
     Example use:
     handle_regnskap_edit(..., "balanseregnskap", "balanse")
     """
-    if not can_write:
+    if not can_write or not edited:
         raise PreventUpdate
 
     alert_store = alert_store or []
@@ -1855,7 +1855,7 @@ def handle_regnskap_edit(
     return alert_store, refresh_data, False, None, no_update
 
 
-class Naeringsspesifikasjon(ModuleBase):
+class Naeringsspesifikasjon(DesktopBase):
     """The Naeringsspesifikasjon module lets you view the nspek/naeringsspesifikasjon for a specified foretak (var-ident)."""
 
     _required_variables: ClassVar[list[str]] = (
@@ -1864,12 +1864,7 @@ class Naeringsspesifikasjon(ModuleBase):
         ]
     )
 
-    def __init__(
-        self,
-        time_units: list[str],
-        db_user: str | None = None,
-        max_windows: int = 5,
-    ) -> None:
+    def __init__(self, time_units: list[str], db_user: str | None = None) -> None:
         """Explanation of module."""
         self.db_user = (
             db_user if db_user else "strukt-naering-developers@dapla-group-sa-p-ye.iam"
@@ -1888,7 +1883,7 @@ class Naeringsspesifikasjon(ModuleBase):
         ]
         logger.debug("TIME UNITS %s", self.time_units)
 
-        super().__init__(desktop_window=True, multi_window=True, max_windows=max_windows)
+        super().__init__(desktop_window=True, multi_window=True)
 
     def _is_valid(self) -> None:
         for var in Naeringsspesifikasjon._required_variables:
@@ -3680,11 +3675,13 @@ class Naeringsspesifikasjon(ModuleBase):
             Input(f"{module_id}-btn-cancel-negative-edit", "n_clicks"),
             prevent_initial_call=True,
         )
-        def cancel_negative(_):
+        def cancel_negative(n_clicks):
             """Cancels negative value edit.
 
             Example use: modal cancel button.
             """
+            if not n_clicks:
+                raise PreventUpdate
             return False, None
 
         ident_out = self.variableselector.get_output_object("ident")
@@ -3720,6 +3717,8 @@ class Naeringsspesifikasjon(ModuleBase):
             refresh_data,
             alert_store,
         ):
+            if not orgnr_submit and not aar_submit:
+                raise PreventUpdate
 
             alert_store = alert_store or []
             refresh_data = dict(refresh_data or {})
@@ -4026,7 +4025,7 @@ class Naeringsspesifikasjon(ModuleBase):
             prevent_initial_call=True,
         )
         def load_logg(n_clicks, sekvensnummer, active_tab, unit_data: dict | None):
-            if not sekvensnummer:
+            if not n_clicks or not sekvensnummer:
                 raise PreventUpdate
 
             orgnr, _ = _extract_unit(unit_data)
@@ -4140,7 +4139,7 @@ class Naeringsspesifikasjon(ModuleBase):
         def save_kommentar(
             n_clicks, unit_data: dict | None, kommentar, alert_store, refresh_data
         ):
-            if not self.can_write:
+            if not n_clicks or not self.can_write:
                 raise PreventUpdate
 
             orgnr, _ = _extract_unit(unit_data)
@@ -4223,7 +4222,7 @@ class Naeringsspesifikasjon(ModuleBase):
         def save_feltkommentar(
             n_clicks, unit_data: dict | None, felt, kommentar, alert_store, refresh_data
         ):
-            if not self.can_write:
+            if not n_clicks or not self.can_write:
                 raise PreventUpdate
 
             orgnr, _ = _extract_unit(unit_data)
@@ -4513,6 +4512,8 @@ class Naeringsspesifikasjon(ModuleBase):
             prevent_initial_call=True,
         )
         def load_kommentar_historikk(n_clicks, unit_data: dict | None):
+            if not n_clicks:
+                raise PreventUpdate
             orgnr, _ = _extract_unit(unit_data)
             if not orgnr:
                 raise PreventUpdate
@@ -4838,8 +4839,7 @@ class Naeringsspesifikasjon(ModuleBase):
             alert_store,
             refresh_data,
         ):
-
-            if not self.can_write:
+            if not n_clicks or not self.can_write:
                 raise PreventUpdate
 
             orgnr, _ = _extract_unit(unit_data)
@@ -4943,7 +4943,7 @@ class Naeringsspesifikasjon(ModuleBase):
             alert_store,
             refresh_data,
         ):
-            if not self.can_write:
+            if not n_clicks or not self.can_write:
                 raise PreventUpdate
 
             orgnr, _ = _extract_unit(unit_data)

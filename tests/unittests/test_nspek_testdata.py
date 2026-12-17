@@ -245,6 +245,17 @@ def test_nspek_multi_window_unique_ids() -> None:
     ), f"Duplicate component IDs found in NSPEK layout: {duplicates}"
     for slot_id in nspek._pool_module_ids:
         assert f"{slot_id}-window" in all_ids
-        assert f"{slot_id}-editeringslogg-window" in all_ids
-        assert f"{slot_id}-kommentarer-window" in all_ids
-        assert f"{slot_id}-generell-kommentar-historikk-window" in all_ids
+        assert f"{slot_id}-window-mount-signal" in all_ids
+        assert f"{slot_id}-lazy-body" in all_ids
+        assert f"{slot_id}-lazy-extras" in all_ids
+
+        # Verify lazy content and extra windows have unique IDs when mounted
+        nspek.module_id = slot_id
+        mounted_ids = _collect_component_ids(
+            [nspek.layout(), *nspek.extra_desktop_windows()]
+        )
+        assert len(mounted_ids) == len(set(mounted_ids))
+        assert f"{slot_id}-editeringslogg-window" in mounted_ids
+        assert f"{slot_id}-kommentarer-window" in mounted_ids
+        assert f"{slot_id}-generell-kommentar-historikk-window" in mounted_ids
+    nspek.module_id = nspek.base_module_id

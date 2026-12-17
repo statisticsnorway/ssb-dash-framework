@@ -19,7 +19,7 @@ from ssb_dash_framework import ControlFrameworkBase
 
 # from eimerdb import EimerDBInstance
 from ...setup.variableselector import VariableSelector
-from ...utils import ModuleBase
+from ...utils import DesktopBase
 from ...utils.alert_handler import create_alert
 
 logger = logging.getLogger(__name__)
@@ -33,7 +33,7 @@ default_col_def = {
 }
 
 
-class NspekControlView(ModuleBase):
+class NspekControlView(DesktopBase):
     """Nspek variant av ControlView - tett på original implementasjon,
     men med control_class og uten hard dependency på altinnskjema.
     """

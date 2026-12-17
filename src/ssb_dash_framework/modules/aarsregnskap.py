@@ -20,12 +20,12 @@ from PIL import Image
 
 from ..setup.variableselector import TimeUnit
 from ..setup.variableselector import VariableSelector
-from ..utils import ModuleBase
+from ..utils import DesktopBase
 
 logger = logging.getLogger(__name__)
 
 
-class Aarsregnskap(ModuleBase):
+class Aarsregnskap(DesktopBase):
     """Module for displaying annual financial statements (Årsregnskap).
 
     Attributes:

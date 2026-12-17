@@ -774,7 +774,14 @@
       const openSignal = document.getElementById(
         `${getModuleId(win)}-window-open-signal`
       );
-      openSignal?.click();
+      if (openSignal) {
+        openSignal.click();
+      } else {
+        const mountSignal = document.getElementById(
+          `${getModuleId(win)}-window-mount-signal`
+        );
+        mountSignal?.click();
+      }
     }
   }
 

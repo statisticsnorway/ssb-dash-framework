@@ -7,7 +7,7 @@ import pytest
 from dash import html
 from dash.development.base_component import Component
 
-from ssb_dash_framework import ModuleBase
+from ssb_dash_framework import DesktopBase
 from ssb_dash_framework import TabImplementation
 from ssb_dash_framework import WindowImplementation
 
@@ -96,7 +96,7 @@ def _collect_component_ids(node: Any) -> list[str]:
     return ids
 
 
-class _DummyMultiWindowModule(ModuleBase):
+class _DummyMultiWindowModule(DesktopBase):
     def __init__(
         self,
         desktop_window: bool = False,
@@ -133,5 +133,8 @@ def test_module_base_multi_window_validation() -> None:
     assert f"sidebar-{mod.base_module_id}-modal-button" in ids
     for slot_id in mod._pool_module_ids:
         assert f"{slot_id}-window" in ids
-        assert f"{slot_id}-window-open-signal" in ids
-        assert f"{slot_id}-content" in ids
+        assert f"{slot_id}-window-open-signal" not in ids
+        assert f"{slot_id}-window-mount-signal" in ids
+        assert f"{slot_id}-lazy-body" in ids
+        assert f"{slot_id}-lazy-extras" in ids
+        assert f"{slot_id}-content" not in ids

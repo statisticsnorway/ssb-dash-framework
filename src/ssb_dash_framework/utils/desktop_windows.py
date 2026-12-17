@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from dash import callback
+from dash import dcc
 from dash import html
 from dash.dependencies import Input
 from dash.dependencies import Output
@@ -29,6 +30,7 @@ def desktop_window(
     pool_group: str | None = None,
     pool_index: int | None = None,
     max_windows: int | None = None,
+    include_open_signal: bool = True,
 ) -> html.Div:
     """Create a draggable, resizable desktop-style window."""
     if isinstance(title, str):
@@ -49,6 +51,19 @@ def desktop_window(
     if max_windows is not None:
         data_attrs["data-max-windows"] = str(max_windows)
 
+    open_signal = (
+        [
+            html.Button(
+                id=f"{module_id}-window-open-signal",
+                className="desktop-window-open-signal",
+                n_clicks=0,
+                style={"display": "none"},
+            )
+        ]
+        if include_open_signal
+        else []
+    )
+
     return html.Div(
         id=f"{module_id}-window",
         className="desktop-window",
@@ -61,12 +76,7 @@ def desktop_window(
             "height": height,
         },
         children=[
-            html.Button(
-                id=f"{module_id}-window-open-signal",
-                className="desktop-window-open-signal",
-                n_clicks=0,
-                style={"display": "none"},
-            ),
+            *open_signal,
             html.Div(
                 className="desktop-window-titlebar",
                 children=[
@@ -163,6 +173,41 @@ def register_desktop_window_callbacks(module: Any) -> None:
     if not module.multi_window:
         return
 
+    for slot_id in module._pool_module_ids:
+
+        def _register_lazy_slot(current_slot_id: str) -> None:
+            @callback(
+                Output(f"{current_slot_id}-lazy-body", "children"),
+                Output(f"{current_slot_id}-lazy-extras", "children"),
+                Input(f"{current_slot_id}-window-mount-signal", "n_clicks"),
+                State(f"{current_slot_id}-lazy-body", "children"),
+                prevent_initial_call=True,
+            )
+            def _mount_and_open_slot(
+                mount_clicks: int | None,
+                existing_body: Any,
+            ) -> tuple[Any, Any]:
+                if not mount_clicks or existing_body:
+                    raise PreventUpdate
+                prev_id = module.module_id
+                module.module_id = current_slot_id
+                try:
+                    body = [
+                        html.Button(
+                            id=f"{current_slot_id}-window-open-signal",
+                            className="desktop-window-open-signal",
+                            n_clicks=1,
+                            style={"display": "none"},
+                        ),
+                        module.layout(),
+                    ]
+                    extras = module.extra_desktop_windows()
+                finally:
+                    module.module_id = prev_id
+                return body, extras
+
+        _register_lazy_slot(slot_id)
+
     base_module_id = module.base_module_id
     max_windows = module.max_windows
     label = module.label
@@ -243,13 +288,47 @@ def build_desktop_window_layout(module: Any) -> html.Div:
                     module_id=slot_id,
                     title=module.label,
                     icon=module.icon,
-                    children=module.layout(),
+                    children=[
+                        html.Button(
+                            id=f"{slot_id}-window-mount-signal",
+                            className="desktop-window-mount-signal",
+                            n_clicks=0,
+                            style={"display": "none"},
+                        ),
+                        dcc.Loading(
+                            id=f"{slot_id}-window-loading",
+                            type="default",
+                            color="#00824D",
+                            overlay_style={
+                                "visibility": "visible",
+                                "filter": "blur(2px)",
+                            },
+                            parent_style={
+                                "display": "flex",
+                                "flex": "1 1 auto",
+                                "width": "100%",
+                                "minHeight": 0,
+                            },
+                            children=[
+                                html.Div(
+                                    id=f"{slot_id}-lazy-body",
+                                    style={
+                                        "display": "flex",
+                                        "flex": "1 1 auto",
+                                        "width": "100%",
+                                        "minHeight": 0,
+                                    },
+                                ),
+                            ],
+                        ),
+                    ],
                     pool_group=module.base_module_id,
                     pool_index=idx,
                     max_windows=module.max_windows,
+                    include_open_signal=False,
                 )
             )
-            windows.extend(module.extra_desktop_windows())
+            windows.append(html.Div(id=f"{slot_id}-lazy-extras"))
         module.module_id = module.base_module_id
         layout = html.Div(
             children=[
