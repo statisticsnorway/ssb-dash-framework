@@ -18,6 +18,7 @@ from .datahelper import DemoDataCreator
 from .datahelper import create_database
 from .datahelper import create_database_engine
 from .debugger_modal import DebugInspector
+from .desktop_base import DesktopBase
 
 # from .r_helpers import th_error
 from .functions import sidebar_button
@@ -28,6 +29,7 @@ __all__ = [
     "AlertHandler",
     "DebugInspector",
     "DemoDataCreator",
+    "DesktopBase",
     "ModuleBase",
     "TabImplementation",
     "WindowImplementation",

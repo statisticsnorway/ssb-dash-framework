@@ -1,25 +1,31 @@
 import base64
 import io
 import logging
+from typing import Any
 
-from PIL import Image
-from dash import callback, clientside_callback, dcc, html
+import dash_bootstrap_components as dbc
+import gcsfs
 from dash import ClientsideFunction
+from dash import callback
+from dash import clientside_callback
+from dash import dcc
+from dash import html
+from dash import no_update
 from dash.dependencies import Input
 from dash.dependencies import Output
+from dash.dependencies import State
 from dash.exceptions import PreventUpdate
-import dash_bootstrap_components as dbc
 from dash_iconify import DashIconify
-import gcsfs
+from PIL import Image
 
-from ..setup.variableselector import VariableSelector
 from ..setup.variableselector import TimeUnit
-from ..utils import ModuleBase
+from ..setup.variableselector import VariableSelector
+from ..utils import DesktopBase
 
 logger = logging.getLogger(__name__)
 
 
-class Aarsregnskap(ModuleBase):
+class Aarsregnskap(DesktopBase):
     """Module for displaying annual financial statements (Årsregnskap).
 
     Attributes:
@@ -41,7 +47,7 @@ class Aarsregnskap(ModuleBase):
         self.label = "Årsregnskap"
         self.icon = DashIconify(icon="feather:file-text", width=24)
         self._is_valid()
-        super().__init__(desktop_window=True)
+        super().__init__(desktop_window=True, multi_window=True)
 
     def _is_valid(self) -> None:
         """Validates the presence of required variables in VariableSelector.
@@ -70,7 +76,7 @@ class Aarsregnskap(ModuleBase):
         layout = html.Div(
             className="aarsregnskap",
             children=[
-                dcc.Store(id="tab-aarsregnskap-zoom-store"),
+                dcc.Store(id=f"{self.module_id}-tab-aarsregnskap-zoom-store"),
                 dbc.Container(
                     fluid=True,
                     className="aarsregnskap-container",
@@ -86,7 +92,7 @@ class Aarsregnskap(ModuleBase):
                                                 className="input-wrapper",
                                                 children=[
                                                     dbc.Input(
-                                                        id="tab-aarsregnskap-input-orgnr",
+                                                        id=f"{self.module_id}-tab-aarsregnskap-input-orgnr",
                                                         type="text",
                                                     ),
                                                 ],
@@ -103,7 +109,7 @@ class Aarsregnskap(ModuleBase):
                                                 className="input-wrapper",
                                                 children=[
                                                     dbc.Input(
-                                                        id="tab-aarsregnskap-input-aar",
+                                                        id=f"{self.module_id}-tab-aarsregnskap-input-aar",
                                                         type="number",
                                                     ),
                                                 ],
@@ -125,7 +131,7 @@ class Aarsregnskap(ModuleBase):
                                             className="ssb-btn primary-btn d-flex align-items-center",
                                             size="sm",
                                         ),
-                                        id="tab-aarsregnskap-brreg-link",
+                                        id=f"{self.module_id}-tab-aarsregnskap-brreg-link",
                                         href="",
                                         target="_blank",
                                     ),
@@ -140,21 +146,21 @@ class Aarsregnskap(ModuleBase):
                                         [
                                             dbc.Button(
                                                 "-",
-                                                id="tab-aarsregnskap-zoom-out",
+                                                id=f"{self.module_id}-tab-aarsregnskap-zoom-out",
                                                 size="sm",
                                             ),
                                             html.Span(
                                                 "100%",
-                                                id="tab-aarsregnskap-zoom-label",
+                                                id=f"{self.module_id}-tab-aarsregnskap-zoom-label",
                                                 style={"margin": "0 8px"},
                                             ),
                                             dbc.Button(
                                                 "+",
-                                                id="tab-aarsregnskap-zoom-in",
+                                                id=f"{self.module_id}-tab-aarsregnskap-zoom-in",
                                                 size="sm",
                                             ),
                                         ],
-                                        id="tab-aarsregnskap-zoom-controls",
+                                        id=f"{self.module_id}-tab-aarsregnskap-zoom-controls",
                                         style={
                                             "display": "none",
                                             "marginBottom": "8px",
@@ -162,15 +168,15 @@ class Aarsregnskap(ModuleBase):
                                     ),
                                     html.Iframe(
                                         className="aarsregnskap-pdf-iframe",
-                                        id="tab-aarsregnskap-iframe",
+                                        id=f"{self.module_id}-tab-aarsregnskap-iframe",
                                     ),
                                     html.Div(
-                                        id="tab-aarsregnskap-img-container",
+                                        id=f"{self.module_id}-tab-aarsregnskap-img-container",
                                         style={"display": "none"},
                                         className="tab-aarsregnskap-img-container",
                                     ),
                                     html.Div(
-                                        id="tab-aarsregnskap-placeholder",
+                                        id=f"{self.module_id}-tab-aarsregnskap-placeholder",
                                         children=[
                                             DashIconify(
                                                 icon="feather:x-square",
@@ -205,62 +211,49 @@ class Aarsregnskap(ModuleBase):
 
     def module_callbacks(self) -> None:
         """Registers Dash callbacks for the Årsregnskap module."""
-
-        @callback(  # type: ignore[misc]
-            Output("tab-aarsregnskap-input-aar", "value"),
-            VariableSelector.get_timevar(Input),
-        )
-        def update_aar(period: str | None) -> int:
-            """Update the year input field based on the selected year.
-
-            Args:
-                aar: The selected year.
-
-            Returns:
-                The updated year value.
-            """
-            frequency = VariableSelector._time_unit
-            if frequency is None:
-                raise PreventUpdate
-
-            if period is None:
-                raise PreventUpdate
-
-            selected_period = TimeUnit.parse(frequency, period)
-            aar = selected_period.dt.year
-            logger.debug(f"Args:\naar: {aar}\n")
-            return aar
-
-        @callback(  # type: ignore[misc]
-            Output("tab-aarsregnskap-input-orgnr", "value"),
-            Input("var-foretak", "value"),
-        )
-        def update_orgnr(orgnr: str) -> str:
-            """Update the organization number input field.
-
-            Args:
-                orgnr: The selected organization number.
-
-            Returns:
-                The updated organization number value.
-            """
-            logger.debug(f"Args:\norgnr: {orgnr}\n")
-            return orgnr
+        label = self.label
 
         @callback(
-            Output("tab-aarsregnskap-iframe", "src"),
-            Output("tab-aarsregnskap-img-container", "children"),
-            Output("tab-aarsregnskap-iframe", "style"),
-            Output("tab-aarsregnskap-img-container", "style"),
-            Output("tab-aarsregnskap-zoom-controls", "style"),
-            Output("tab-aarsregnskap-brreg-link", "href"),
-            Output("tab-aarsregnskap-placeholder", "style"),
-            Input("tab-aarsregnskap-input-aar", "value"),
-            Input("tab-aarsregnskap-input-orgnr", "value"),
+            Output(f"{self.module_id}-tab-aarsregnskap-input-aar", "value"),
+            Output(f"{self.module_id}-tab-aarsregnskap-input-orgnr", "value"),
+            Input(f"{self.module_id}-window-open-signal", "n_clicks"),
+            VariableSelector.get_timevar(State),
+            State("var-foretak", "value"),
+        )
+        def load_unit_on_open(
+            n_clicks: int | None,
+            period: str | None,
+            orgnr: str | None,
+        ) -> tuple[int | Any, str | Any]:
+            """Populate year and organization number when the window is opened."""
+            if not n_clicks:
+                raise PreventUpdate
+
+            aar: int | Any = no_update
+            frequency = VariableSelector._time_unit
+            if frequency is not None and period is not None:
+                selected_period = TimeUnit.parse(frequency, period)
+                aar = int(selected_period.dt.year)
+
+            return aar, orgnr if orgnr is not None else no_update
+
+        @callback(
+            Output(f"{self.module_id}-tab-aarsregnskap-iframe", "src"),
+            Output(f"{self.module_id}-tab-aarsregnskap-img-container", "children"),
+            Output(f"{self.module_id}-tab-aarsregnskap-iframe", "style"),
+            Output(f"{self.module_id}-tab-aarsregnskap-img-container", "style"),
+            Output(f"{self.module_id}-tab-aarsregnskap-zoom-controls", "style"),
+            Output(f"{self.module_id}-tab-aarsregnskap-zoom-label", "children"),
+            Output(f"{self.module_id}-tab-aarsregnskap-brreg-link", "href"),
+            Output(f"{self.module_id}-tab-aarsregnskap-placeholder", "style"),
+            Output(f"{self.module_id}-window-title", "children"),
+            Input(f"{self.module_id}-tab-aarsregnskap-input-aar", "value"),
+            Input(f"{self.module_id}-tab-aarsregnskap-input-orgnr", "value"),
             prevent_initial_call="initial_duplicate",
         )
-        def update_pdf_source(aar: int, orgnr: str):
+        def update_pdf_source(aar: int, orgnr: str) -> tuple[Any, ...]:
             """Fetch and encode the PDF source based on the year and organization number.
+
             If PDF cannot be found, it fetches the TIF-file instead (if it exists), and styles it like a PDF.
             Displays a placeholder to the user if neither can be found.
 
@@ -270,6 +263,9 @@ class Aarsregnskap(ModuleBase):
 
             Returns:
                 A data URI for the PDF/TIF file, encoded in base64.
+
+            Raises:
+                PreventUpdate: If year or organization number is missing.
             """
             show_iframe = {"display": "block"}
             hide_iframe = {"display": "none"}
@@ -281,6 +277,8 @@ class Aarsregnskap(ModuleBase):
 
             if not aar or not orgnr:
                 raise PreventUpdate
+
+            window_title = f"{label} - {orgnr} ({aar})"
 
             fs = gcsfs.GCSFileSystem()
             base_path = f"gs://ssb-skatt-naering-data-delt-naeringspesifikasjon-selskap-prod/bildefil/g{aar}/{orgnr}_{aar}"
@@ -322,8 +320,10 @@ class Aarsregnskap(ModuleBase):
                     show_iframe,
                     hide_div,
                     {"display": "none"},
+                    "100%",
                     brreg_link,
                     hide_placeholder,
+                    window_title,
                 )
 
             except FileNotFoundError:
@@ -362,8 +362,10 @@ class Aarsregnskap(ModuleBase):
                     hide_iframe,
                     show_div,
                     {"display": "block"},
+                    "100%",
                     brreg_link,
                     hide_placeholder,
+                    window_title,
                 )
             except FileNotFoundError:
                 logger.debug("TIF not found either")
@@ -373,13 +375,15 @@ class Aarsregnskap(ModuleBase):
                     hide_iframe,
                     hide_div,
                     {"display": "none"},
+                    "100%",
                     brreg_link,
                     show_placeholder,
+                    window_title,
                 )
 
         clientside_callback(
             ClientsideFunction(namespace="aarsregnskap", function_name="zoom"),
-            Output("tab-aarsregnskap-zoom-store", "data"),
-            Input("tab-aarsregnskap-zoom-in", "n_clicks"),
-            Input("tab-aarsregnskap-zoom-out", "n_clicks"),
+            Output(f"{self.module_id}-tab-aarsregnskap-zoom-store", "data"),
+            Input(f"{self.module_id}-tab-aarsregnskap-zoom-in", "n_clicks"),
+            Input(f"{self.module_id}-tab-aarsregnskap-zoom-out", "n_clicks"),
         )

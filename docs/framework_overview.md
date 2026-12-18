@@ -10,7 +10,8 @@ The simplest way to understand what we call the framework would be to look at th
 
 An essential part of how we structure the core functionality is to ensure it is possible to create independent modules that can be shared across applications. We cannot solve every problem forever, and for that reason we have structured our code towards enabling modular code. This makes it so that we can create modules that address common needs (like checking an entry in the BoF registry), while enabling the user to create their own modules to solve their more specific needs.
 
-These modules can be built by inheriting from a common base class ModuleBase, which ensures a lot of the required attributes are set on every instance of the module.
+These modules can be built by inheriting from a common base class `ModuleBase`, which ensures a lot of the required attributes are set on every instance of the module.
+Modules implemented as windows can opt in to draggable/resizable desktop windows by inheriting from `DesktopBase` via `super().__init__(desktop_window=True)`, and can further enable a lazily-rendered window pool so multiple windows of the same module can be opened simultaneously from the sidebar via `super().__init__(desktop_window=True, multi_window=True, max_windows=5)`.
 
 ## Core components
 

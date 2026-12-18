@@ -19,7 +19,6 @@ from dash_iconify import DashIconify
 
 from ..config.models import YamlLoadable
 from .functions import sidebar_button
-from .desktop_windows import desktop_window as create_desktop_window
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +74,6 @@ class ModuleBase(YamlLoadable):
         self,
         as_type: AsType | None = None,
         window_scrollable: bool = True,
-        desktop_window: bool = False,
     ) -> None:
         """Initialize the module, create its layout and register its callbacks.
 
@@ -84,15 +82,12 @@ class ModuleBase(YamlLoadable):
                 If None, the implementation is inferred by `main_layout` based on whether
                 the module is passed in `tab_list` or in `window_list`.
             window_scrollable: Whether the modal body is scrollable. Only used when implemented as a window.
-            desktop_window: Whether to use the desktop-window implementation instead of
-                the default Bootstrap modal. Only applies when as_type is "Window".
 
         Raises:
             AttributeError: If `label` is not set before calling this method.
         """
         self.implemented_as = None
         self.window_scrollable = window_scrollable
-        self.desktop_window = desktop_window
 
         if not hasattr(self, "label"):
             raise AttributeError(
@@ -103,6 +98,7 @@ class ModuleBase(YamlLoadable):
 
         if not hasattr(self, "module_layout"):
             self.module_layout = self._internal_layout()
+
         self.module_callbacks()
 
         if as_type is not None:
@@ -149,13 +145,9 @@ class ModuleBase(YamlLoadable):
             )
         self.module_layout = self.layout()
         self.implemented_as = as_type
-        if as_type == "Window" and not self.desktop_window:
+        if as_type == "Window":
             self._window_callbacks()
         logger.debug(f"Implementing {self.module_id} as {as_type}.")
-
-    def extra_desktop_windows(self) -> list[Component]:
-        """Return additional desktop windows rendered alongside the main window."""
-        return []
 
     @abstractmethod
     def layout(self) -> html.Div:
@@ -206,17 +198,8 @@ class ModuleBase(YamlLoadable):
             ),
             label=label_content,
         )
-        if self.desktop_window:
-            layout = html.Div(
-                children=[
-                    tab,
-                    *self.extra_desktop_windows(),
-                ]
-            )
-        else:
-            layout = tab
         logger.debug(f"Generated {self.module_id} - {self.label} tab layout")
-        return layout
+        return tab
 
     def _window_layout(self) -> html.Div:
         """Generate the layout for the module as a modal window.
@@ -224,27 +207,6 @@ class ModuleBase(YamlLoadable):
         Returns:
             The layout containing the modal and the sidebar button toggling it.
         """
-
-        if self.desktop_window:
-            layout = html.Div(
-                children=[
-                    create_desktop_window(
-                        module_id=self.module_id,
-                        title=self.label,
-                        icon=self.icon,
-                        children=self.layout(),
-                    ),
-                    *self.extra_desktop_windows(),
-                    sidebar_button(
-                        self.icon,
-                        self.label,
-                        f"sidebar-{self.module_id}-modal-button",
-                    ),
-                ]
-            )
-            logger.debug(f"Generated {self.module_id} - {self.label} window layout")
-            return layout
-
         layout = html.Div(
             children=[
                 dbc.Modal(
