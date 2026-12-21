@@ -170,6 +170,7 @@ class DataEditor(ModuleBase):
         """
         return dbc.Container(
             [
+                dcc.Store(data=(None, None), id=f"{self.module_name}-store"),
                 dbc.Row(
                     html.H1(
                         id=f"{self.module_name}-header",
