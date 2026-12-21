@@ -4,7 +4,7 @@ from typing import cast
 import uuid
 
 import dash_bootstrap_components as dbc
-from dash import html
+from dash import State, html, no_update, dcc
 from dash import callback, Input, Output
 
 from ...config.models import get_from_module_registry
@@ -122,7 +122,7 @@ class DataEditor(ModuleBase):
             for view in dataview:
                 view.set_settings(data_handler, settings, instance_id)
                 dataview_list.append(view.layout())
-        
+
         self.dataview_layouts = {}
         if dataview is not None:
             for view, layout_div in zip(dataview, dataview_list):
@@ -170,6 +170,7 @@ class DataEditor(ModuleBase):
         """
         return dbc.Container(
             [
+                dcc.Store(data=(None, None), id=f"{self.module_name}-store"),
                 dbc.Row(
                     html.H1(
                         id=f"{self.module_name}-header",
@@ -190,7 +191,26 @@ class DataEditor(ModuleBase):
                                 ),
                                 dbc.Row(
                                     dbc.Card(
-                                        dbc.CardBody(self.main_view),
+                                        dbc.CardBody(
+                                            dcc.Loading(
+                                                self.main_view,
+                                                overlay_style={
+                                                    "visibility": "visible",
+                                                    "filter": "blur(1px)",
+                                                    "opacity": 0.7,
+                                                },
+                                                custom_spinner=html.Div(
+                                                    dbc.Spinner(color="#00824d"),
+                                                    style={
+                                                        "position": "fixed",
+                                                        "top": "50%",
+                                                        "left": "50%",
+                                                        "transform": "translate(-50%, -50%)",
+                                                        "zIndex": 2000,
+                                                    },
+                                                ),
+                                            )
+                                        ),
                                         className=f"{self.module_name}-main-view",
                                     )
                                 ),
@@ -276,11 +296,13 @@ class DataEditor(ModuleBase):
 
         @callback(
             Output(f"{self.module_name}-div", "children"),
+            Output(f"{self.module_name}-store", "data"),
             Input("dataeditortableselector", "value"),
             VariableSelector.get_input("altinnskjema"),
+            State(f"{self.module_name}-store", "data"),
             prevent_initial_call=True,
         )
-        def toggle_view_visibility(selected_table, selected_form):
+        def toggle_view_visibility(selected_table, selected_form, prev_selected: tuple[None | str, None | str]):
             if isinstance(selected_table, list):
                 selected_table = selected_table[0] if len(selected_table) > 0 else None
             if isinstance(selected_form, list):
@@ -288,9 +310,12 @@ class DataEditor(ModuleBase):
 
             logger.debug(f"toggle_view_visibility: selected_table={selected_table}, selected_form={selected_form}")
             if selected_table is None or selected_form is None:
-                return []
+                return [], no_update
+
             layout_div = self.dataview_layouts.get((selected_table, selected_form))
             if layout_div is not None:
+                if (prev_selected[0] == selected_table) and (prev_selected[1] == selected_form):
+                    return no_update, no_update
                 layout_div.style = {"display": "block"}
-                return [layout_div]
-            return []
+                return [layout_div], (selected_table, selected_form)
+            return [], prev_selected

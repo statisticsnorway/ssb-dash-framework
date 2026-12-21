@@ -157,8 +157,11 @@ class StandardDataHandler(FetcherMeta):
                     .execute()
                 )
                 logger.debug(f"Info values from database:\n{data}")
-                value = data["verdi"].item()
-                info_values[info_var.name] = value
+                if len(data["verdi"]):
+                    value = data["verdi"].item()
+                    info_values[info_var.name] = value
+                else:
+                    info_values[info_var.name] = None
         return info_values
 
     def get_timeseries(

@@ -87,7 +87,7 @@ class DataEditorSidebarComment(DataEditorHelperSidebar):
         )
         def find_refnrs(
             refnr: str, ident, skjema: str, period
-        ) -> tuple[str, list[dict[str, str]]]:
+        ) -> tuple[str | None, list[dict[str, str]]]:
             """Collect relevant refnrs."""
             if not ident:
                 raise PreventUpdate
@@ -107,7 +107,7 @@ class DataEditorSidebarComment(DataEditorHelperSidebar):
                 logger.info(error_msg)
                 AlertHandler.info(error_msg)
 
-            if not entries:
+            if entries is None:
                 return None, []
                 
             refnrs = list(dict.fromkeys(entry.refnr for entry in entries))
