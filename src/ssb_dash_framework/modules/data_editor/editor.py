@@ -122,7 +122,7 @@ class DataEditor(ModuleBase):
             for view in dataview:
                 view.set_settings(data_handler, settings, instance_id)
                 dataview_list.append(view.layout())
-        
+
         self.dataview_layouts = {}
         if dataview is not None:
             for view, layout_div in zip(dataview, dataview_list):
@@ -170,7 +170,6 @@ class DataEditor(ModuleBase):
         """
         return dbc.Container(
             [
-                dcc.Store(data=(None, None), id=f"{self.module_name}-store"),
                 dbc.Row(
                     html.H1(
                         id=f"{self.module_name}-header",
@@ -191,7 +190,26 @@ class DataEditor(ModuleBase):
                                 ),
                                 dbc.Row(
                                     dbc.Card(
-                                        dbc.CardBody(self.main_view),
+                                        dbc.CardBody(
+                                            dcc.Loading(
+                                                self.main_view,
+                                                overlay_style={
+                                                    "visibility": "visible",
+                                                    "filter": "blur(1px)",
+                                                    "opacity": 0.7,
+                                                },
+                                                custom_spinner=html.Div(
+                                                    dbc.Spinner(color="#00824d"),
+                                                    style={
+                                                        "position": "fixed",
+                                                        "top": "50%",
+                                                        "left": "50%",
+                                                        "transform": "translate(-50%, -50%)",
+                                                        "zIndex": 2000,
+                                                    },
+                                                ),
+                                            )
+                                        ),
                                         className=f"{self.module_name}-main-view",
                                     )
                                 ),
