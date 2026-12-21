@@ -1,14 +1,16 @@
 import logging
+import os
 
-import dash_bootstrap_components as dbc
 from dash import Dash
 from dash import Input
 from dash import Output
 from dash import State
 from dash import callback
 from dash.exceptions import PreventUpdate
+import dash_bootstrap_components as dbc
 from dash_bootstrap_templates import load_figure_template
 from dash_iconify import DashIconify
+from flask import send_from_directory
 
 from ..utils.app_logger import enable_app_logging
 
@@ -42,6 +44,24 @@ theme_map = {
     "zephyr": dbc.themes.ZEPHYR,
 }
 
+def register_asset_folder(app: Dash, folder: str) -> None:
+    """Serve the .js and .css files of an extra folder alongside the framework's assets."""
+    folder = os.path.abspath(folder)
+    if not os.path.isdir(folder):
+        raise FileNotFoundError(f"Asset folder not found: {folder}")
+    base = f"{app.config.requests_pathname_prefix}ssb-assets/extra"
+
+    @app.server.route("/ssb-assets/extra/<path:filename>", endpoint="ssb_assets_extra")
+    def _serve(filename: str):  # type: ignore[no-untyped-def]
+        return send_from_directory(folder, filename)
+
+    for filename in sorted(os.listdir(folder)):
+        version = int(os.path.getmtime(os.path.join(folder, filename)))
+        if filename.endswith(".js"):
+            app.config.external_scripts.append(f"{base}/{filename}?v={version}")
+        elif filename.endswith(".css"):
+            app.config.external_stylesheets.append(f"{base}/{filename}?v={version}")
+
 
 def app_setup(
     port: int,
@@ -50,6 +70,7 @@ def app_setup(
     enable_logging: bool = True,
     logging_level: str = "info",
     log_to_file: bool = False,
+    extra_assets_folder: str | None = None,
 ) -> Dash:
     """Set up and configure a Dash application with the specified parameters.
 
@@ -61,6 +82,7 @@ def app_setup(
         enable_logging: Decides if ssb_dash_framework logging should be used. Defaults to True.
         logging_level: The logging level set for the application logging. Valid values are "debug", "info", "warning", "error", or "critical".
         log_to_file: Decides if log should be written to file 'work/app.log' in addition to the console.
+        extra_assets_folder: Path to a folder with extra .js/.css files, served in addition to the framework's own assets.
 
     Returns:
         Dash: Configured Dash application instance.
@@ -97,6 +119,9 @@ def app_setup(
         assets_folder="../assets",
         suppress_callback_exceptions=True,
     )
+
+    if extra_assets_folder:
+        register_asset_folder(app, extra_assets_folder)
 
     @callback(  # type: ignore[misc]
         Output("variable-selector-offcanvas", "is_open"),
