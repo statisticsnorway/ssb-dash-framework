@@ -4409,7 +4409,7 @@ DataEditor
 }
 
 .DataEditorContactInfo-body {
-  padding: 15px
+  padding: 15px;
 }
 
 .DataEditorContactInfo-body .col {
@@ -4438,6 +4438,10 @@ DataEditor
   font-size: 16px;
   font-weight: 500;
   padding-top: 0.25rem;
+}
+
+.DataEditor-main-view.card {
+  margin-bottom: 6rem;
 }
 
 .DataEditor-sidebar .row {
