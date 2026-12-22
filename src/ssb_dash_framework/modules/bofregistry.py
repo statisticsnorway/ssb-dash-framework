@@ -178,12 +178,12 @@ class BofInformation(ModuleBase):
             children=[
                 html.Label(title),
                 html.Div(
-                    className="input-wrapper",
                     children=[
                         dbc.Input(
                             id=component_id,
                             type=var_type,
                             readonly=True,
+                            class_name="ssb-input",
                         )
                     ],
                 ),
@@ -432,7 +432,7 @@ class BofInformation(ModuleBase):
                 df = pd.read_sql_query(
                     f"SELECT * FROM ssb_foretak WHERE orgnr = '{orgnr}'", conn
                 )
-                print(df.head())
+                logger.debug(df.head())
             df = df.melt()
             columns = [
                 {

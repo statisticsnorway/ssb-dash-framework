@@ -331,14 +331,12 @@ class CalculatedField(ValueNode):
             A tuple containing the readonly Input component Div and None.
         """
         # self.create_callback()
-        fn_template = string.Template(
-            """
+        fn_template = string.Template("""
         function($inputs) {
         $conversions
             return $expression
         }
-        """
-        )
+        """)
         input_list = []
         input_keys_list = []
         param_convert_str = ""
@@ -519,7 +517,6 @@ class Textarea(ValueNode):
                         style={
                             "visibility": "hidden" if self.hidelabel else "visible",
                         },
-                        className="ssb-input",
                     ),
                     dbc.Textarea(
                         style={"width": "100%"},
@@ -530,7 +527,7 @@ class Textarea(ValueNode):
                         + (" microlayout-textarea-readonly" if self.readonly else ""),
                     ),
                 ],
-                className="microlayout-textarea",
+                className="microlayout-textarea ssb-input",
             ),
             callback_info,
         )
