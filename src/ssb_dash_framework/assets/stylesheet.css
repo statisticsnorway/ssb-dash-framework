@@ -3124,9 +3124,9 @@ REMOVE BOOTSTRAP ROUNDING
 
 .dark-mode .DataEditor-main-view .microlayout-textarea-field,
 .dark-mode .DataEditor-main-view .ssb-input {
-    background-color: var(--ssb-dark-bg-secondary);
-    color: var(--ssb-dark-text);
-    border-color: var(--ssb-dark-border);
+  background-color: var(--ssb-dark-bg-secondary);
+  color: var(--ssb-dark-text);
+  border-color: var(--ssb-dark-border);
 }
 
 /* =========================
@@ -3743,23 +3743,21 @@ REMOVE BOOTSTRAP ROUNDING
   color: var(--ssb-dark-text);
 }
 
-.dark-mode .dbc input.microlayout-input-readonly:not([type=radio]):not([type=checkbox]), 
+.dark-mode .dbc input.microlayout-input-readonly:not([type=radio]):not([type=checkbox]),
 .dark-mode .form-control.microlayout-textarea-readonly[readonly],
 .dark-mode .ssb-input.form-control,
 .dark-mode .DataEditorContactInfo-body input.ssb-input,
 .dark-mode .DataEditorContactInfo-body textarea[readonly] {
-    background-color: var(--ssb-dark-bg-tertiary) !important;
-    color: var(--ssb-dark-text-secondary) !important;
-    border-color: var(--ssb-dark-border-strong) !important;
-    cursor: not-allowed;
+  background-color: var(--ssb-dark-bg-tertiary) !important;
+  color: var(--ssb-dark-text-secondary) !important;
+  border-color: var(--ssb-dark-border-strong) !important;
 }
-
 
 /* Variable selector */
 
 .dark-mode #variable-selector-offcanvas .form-control {
-    background-color: var(--ssb-dark-bg-tertiary) !important;
-    border-color: var(--ssb-dark-border-strong) !important;
+  background-color: var(--ssb-dark-bg-tertiary) !important;
+  border-color: var(--ssb-dark-border-strong) !important;
 }
 
 /*
