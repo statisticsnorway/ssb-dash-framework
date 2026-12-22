@@ -224,11 +224,15 @@ class VariableSelector:
         return states
 
     @classmethod
-    def _match_type[T: (
-        Input,
-        State,
-        Output,
-    )](cls, var: str | None, _type: type[Input | State | Output]) -> T:
+    def _match_type[
+        T: (
+            Input,
+            State,
+            Output,
+        )
+    ](
+        cls, var: str | None, _type: type[Input | State | Output]
+    ) -> T:
         if var is None:
             raise RuntimeError(
                 f"You used a module that requested the variable '{var}'. This variable is not set in the VariableSelectorConfig"
@@ -248,44 +252,60 @@ class VariableSelector:
             )
 
     @classmethod
-    def get_timevar[T: (
-        Input,
-        State,
-        Output,
-    )](cls, _type: type[Input | State | Output]) -> T:
+    def get_timevar[
+        T: (
+            Input,
+            State,
+            Output,
+        )
+    ](
+        cls, _type: type[Input | State | Output]
+    ) -> T:
         timevar = cls._time_unit
         if timevar is None:
             raise RuntimeError("Time unit is not set")
         return cls._match_type(timevar.name, _type=_type)
 
     @classmethod
-    def get_refnr[T: (
-        Input,
-        State,
-        Output,
-    )](cls, _type: type[Input | State | Output]) -> T:
+    def get_refnr[
+        T: (
+            Input,
+            State,
+            Output,
+        )
+    ](
+        cls, _type: type[Input | State | Output]
+    ) -> T:
         refnr = cls._refnr
         if refnr is None:
             raise RuntimeError("Refnr var is not set")
         return cls._match_type(refnr, _type=_type)
 
     @classmethod
-    def get_ident[T: (
-        Input,
-        State,
-        Output,
-    )](cls, _type: type[Input | State | Output]) -> T:
+    def get_ident[
+        T: (
+            Input,
+            State,
+            Output,
+        )
+    ](
+        cls, _type: type[Input | State | Output]
+    ) -> T:
         ident = cls._ident
         if ident is None:
             raise RuntimeError("Ident var is not set")
         return cls._match_type(ident, _type=_type)
 
     @classmethod
-    def get_secondary_ident[T: (
-        Input,
-        State,
-        Output,
-    )](cls, _type: type[Input | State | Output]) -> list[T]:
+    def get_secondary_ident[
+        T: (
+            Input,
+            State,
+            Output,
+        )
+    ](
+        cls, _type: type[Input | State | Output]
+    ) -> list[T]:
         secondary_idents = cls._secondary_ident
         if secondary_idents is None:
             secondary_idents = []
@@ -293,11 +313,15 @@ class VariableSelector:
         return [cls._match_type(var, _type=_type) for var in secondary_idents]
 
     @classmethod
-    def get_grouping_vars[T: (
-        Input,
-        State,
-        Output,
-    )](cls, _type: type[Input | State | Output]) -> list[T]:
+    def get_grouping_vars[
+        T: (
+            Input,
+            State,
+            Output,
+        )
+    ](
+        cls, _type: type[Input | State | Output]
+    ) -> list[T]:
         grouping_vars = cls._grouping_variables
         if grouping_vars is None:
             grouping_vars = []
@@ -401,14 +425,15 @@ class VariableSelector:
                 children=dbc.CardBody(
                     className="variable-selector-cardbody",
                     children=[
-                        html.H5(text, className="card-title"),
                         html.Div(
                             className="ssb-input",
                             children=[
+                                html.Label(text, className="card-title"),
                                 dbc.Input(
                                     value=value,
                                     id=component_id,
                                     type=input_type,
+                                    class_name="ssb-input",
                                 ),
                             ],
                         ),

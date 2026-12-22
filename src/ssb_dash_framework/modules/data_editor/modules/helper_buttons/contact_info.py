@@ -68,13 +68,13 @@ class DataEditorContactInfo(DataEditorHelperButton):
             children=[
                 html.Label(title),
                 html.Div(
-                    className="input-wrapper",
                     children=[
                         dbc.Input(
                             id=component_id,
                             type=var_type,
                             style=style,
                             readonly=True,
+                            class_name="ssb-input",
                         )
                     ],
                 ),
@@ -99,7 +99,6 @@ class DataEditorContactInfo(DataEditorHelperButton):
                                     component_id="dataeditor-kontaktinfo-card-organisasjonsnummer",
                                     var_type="text",
                                 ),
-                                width=2,
                             ),
                             dbc.Col(
                                 self.create_info_card(
@@ -107,7 +106,6 @@ class DataEditorContactInfo(DataEditorHelperButton):
                                     component_id="dataeditor-kontaktinfo-card-skjema",
                                     var_type="text",
                                 ),
-                                width=1,
                             ),
                             dbc.Col(
                                 self.create_info_card(
@@ -115,7 +113,6 @@ class DataEditorContactInfo(DataEditorHelperButton):
                                     component_id="dataeditor-kontaktinfo-card-kontaktperson",
                                     var_type="text",
                                 ),
-                                width=3,
                             ),
                             dbc.Col(
                                 self.create_info_card(
@@ -123,7 +120,6 @@ class DataEditorContactInfo(DataEditorHelperButton):
                                     component_id="dataeditor-kontaktinfo-card-epost",
                                     var_type="text",
                                 ),
-                                width=3,
                             ),
                             dbc.Col(
                                 self.create_info_card(
@@ -131,7 +127,6 @@ class DataEditorContactInfo(DataEditorHelperButton):
                                     component_id="dataeditor-kontaktinfo-card-tlf",
                                     var_type="text",
                                 ),
-                                width=1,
                             ),
                             dbc.Col(
                                 html.Div(
@@ -160,7 +155,6 @@ class DataEditorContactInfo(DataEditorHelperButton):
                                     ],
                                     className="ssb-input",
                                 ),
-                                width=2,
                             ),
                         ],
                         className="mb-2",
@@ -168,31 +162,34 @@ class DataEditorContactInfo(DataEditorHelperButton):
                     dbc.Row(
                         [
                             dbc.Col(
-                                [
-                                    html.Label(
-                                        "Generell kommentar",
-                                        className="ssb-input",
-                                    ),
-                                    dbc.Textarea(
-                                        id="dataeditor-kontaktinfo-card-kommentar",
-                                        className="microlayout-textarea-field",
-                                        readonly=True,
-                                    ),
-                                ],
+                                html.Div(
+                                    className="ssb-input",
+                                    children=[
+                                        html.Label("Generell kommentar"),
+                                        dbc.Textarea(
+                                            id="dataeditor-kontaktinfo-card-kommentar",
+                                            class_name="microlayout-textarea-field",
+                                            readonly=True,
+                                        ),
+                                    ],
+                                ),
                                 className="microlayout-textarea",
                             ),
                             dbc.Col(
-                                [
-                                    html.Label(
-                                        "Kommentar krevende",
-                                        className="ssb-input",
-                                    ),
-                                    dbc.Textarea(
-                                        id="dataeditor-kontaktinfo-card-krevende",
-                                        className="microlayout-textarea-field",
-                                        readonly=True,
-                                    ),
-                                ],
+                                html.Div(
+                                    className="ssb-input",
+                                    children=[
+                                        html.Label(
+                                            "Kommentar krevende",
+                                            className="ssb-input",
+                                        ),
+                                        dbc.Textarea(
+                                            id="dataeditor-kontaktinfo-card-krevende",
+                                            class_name="microlayout-textarea-field",
+                                            readonly=True,
+                                        ),
+                                    ],
+                                ),
                                 className="microlayout-textarea",
                             ),
                         ],

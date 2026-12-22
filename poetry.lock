@@ -1072,21 +1072,24 @@ ssh = ["bcrypt (>=3.1.5)"]
 
 [[package]]
 name = "dash"
-version = "4.1.0"
+version = "4.5.0"
 description = "A Python framework for building reactive web-apps. Developed by Plotly."
 optional = false
-python-versions = ">=3.8"
+python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "dash-4.1.0-py3-none-any.whl", hash = "sha256:1af9f302bc14061061012cdb129b7e370d3604b12a7f730b252ad8e4966f01f7"},
-    {file = "dash-4.1.0.tar.gz", hash = "sha256:17a92a87b0c1eacc025079a705e44e72cd4c5794629c0a2909942b611faeb595"},
+    {file = "dash-4.5.0-py3-none-any.whl", hash = "sha256:d50a0900c2ce9e5f43f484d6966acc3ecbddcfd54df727311e34a0b7d3da2129"},
+    {file = "dash-4.5.0.tar.gz", hash = "sha256:950964e22c21485edc50c36d5c139d95316d94b11348ea3e77f99acc2456b43d"},
 ]
 
 [package.dependencies]
+comm = "*"
 Flask = ">=1.0.4,<3.2"
 importlib-metadata = "*"
+janus = ">=1.0.0"
 nest-asyncio = "*"
 plotly = ">=5.0.0"
+pydantic = ">=2.10"
 requests = "*"
 retrying = "*"
 setuptools = "*"
@@ -1096,13 +1099,17 @@ Werkzeug = "<3.2"
 [package.extras]
 ag-grid = ["dash-ag-grid"]
 async = ["flask[async]"]
-celery = ["celery[redis] (>=5.1.2,<5.4.0)", "kombu (<5.4.0)", "redis (>=3.5.3,<=5.0.4)"]
-ci = ["black (==22.3.0)", "flake8 (==7.0.0)", "flaky (==3.8.1)", "flask-talisman (==1.0.0)", "ipython (<9.0.0)", "jupyterlab (<4.0.0)", "mimesis (<=11.1.0)", "mock (==4.0.3)", "mypy (==1.15.0) ; python_version >= \"3.12\"", "numpy (<=1.26.3)", "openpyxl", "orjson (>=3.10.11)", "pandas (>=1.4.0)", "pyarrow", "pylint (==3.0.3)", "pyright (==1.1.398) ; python_version >= \"3.7\"", "pytest-mock", "pytest-rerunfailures", "pytest-sugar (==1.1.1)", "pyzmq (>=26.0.0)", "xlrd (>=2.0.1)"]
+celery = ["celery[redis] (>=5.1.2,<5.7.0)", "kombu (<5.7.0)", "redis (>=3.5.3,<=8.1.0)"]
+ci = ["black (==22.3.0)", "flake8 (==7.3.0)", "flaky (==3.8.1)", "flask-talisman (==1.1.0)", "httpx", "ipython (<9.0.0)", "jupyterlab (<4.0.0)", "mimesis (<=11.1.0) ; python_version < \"3.10\"", "mimesis (<=22.2.0) ; python_version >= \"3.10\"", "mock (==5.2.0)", "msgspec", "mypy (==1.15.0) ; python_version >= \"3.12\"", "numpy (<=2.5.4)", "openpyxl", "orjson (>=3.10.11)", "pandas (>=1.4.0)", "pyarrow", "pylint (==3.0.3)", "pyright (==1.1.414) ; python_version >= \"3.7\"", "pytest-mock", "pytest-rerunfailures", "pytest-split", "pytest-sugar (==1.1.1)", "pytest-timeout", "pyzmq (>=26.0.0)", "xlrd (>=2.0.1)"]
 cloud = ["plotly-cloud"]
 compress = ["flask-compress"]
 dev = ["PyYAML (>=5.4.1)", "coloredlogs (>=15.0.1)", "fire (>=0.4.0)"]
-diskcache = ["diskcache (>=5.2.1)", "multiprocess (>=0.70.12)", "psutil (>=5.8.0)"]
-testing = ["beautifulsoup4 (>=4.8.2)", "cryptography", "dash_testing_stub (>=0.0.2)", "lxml (>=4.6.2)", "multiprocess (>=0.70.12)", "percy (>=2.0.2)", "psutil (>=5.8.0)", "pytest (>=6.0.2)", "requests[security] (>=2.21.0)", "selenium (>=3.141.0,<=4.2.0)", "waitress (>=1.4.4)"]
+diskcache = ["diskcache (>=5.2.1)", "msgspec", "multiprocess (>=0.70.12)", "psutil (>=5.8.0)"]
+fastapi = ["fastapi", "uvicorn[standard]"]
+quart = ["quart"]
+redis = ["msgspec", "redis (>=3.5.3,<=8.1.0)"]
+shared-storage = ["msgspec"]
+testing = ["beautifulsoup4 (>=4.8.2)", "cryptography", "dash_testing_stub (>=0.0.2)", "lxml (>=4.6.2)", "multiprocess (>=0.70.12)", "percy-python-selenium (>=1.0.0)", "psutil (>=5.8.0)", "pytest (>=6.0.2)", "requests[security] (>=2.21.0)", "selenium (>=4.11.0,<=4.51.0)", "waitress (>=1.4.4)"]
 
 [[package]]
 name = "dash-ag-grid"
@@ -1317,51 +1324,103 @@ files = [
 
 [[package]]
 name = "duckdb"
-version = "1.5.6"
+version = "2.0.1"
 description = "DuckDB in-process database"
 optional = false
-python-versions = ">=3.10.0"
+python-versions = ">=3.11.0"
 groups = ["main"]
 files = [
-    {file = "duckdb-1.5.6-cp310-cp310-macosx_10_9_universal2.whl", hash = "sha256:64db8a6700e81fe419fba130d8f1780686ad40fbf2eb69f78d2a1533728a0549"},
-    {file = "duckdb-1.5.6-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:d6d1eac4de11779bb249b89b0544916ad65751da031df5c5f6d779c85b753109"},
-    {file = "duckdb-1.5.6-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:56355a543a79c7f4d8576d27edcbd9aaed19a562a0901188b021c10f4c818800"},
-    {file = "duckdb-1.5.6-cp310-cp310-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:95a6b91bb9149950baeb5d02466c006550d0ea98b9d10f15f7d614a8eb32e174"},
-    {file = "duckdb-1.5.6-cp310-cp310-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:dbd348e9ebdc8b28f1f9930efb5a74a382063c35d9c43901075566fbae50ab5c"},
-    {file = "duckdb-1.5.6-cp310-cp310-win_amd64.whl", hash = "sha256:f14551eef9180fc72869e2d9a2896410a8826169e22495e98a825abaa0eac1a7"},
-    {file = "duckdb-1.5.6-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:c88700d0ee68ad149a0cc624df21b0f21efc136ea2449aaadd7cd0c9a564962a"},
-    {file = "duckdb-1.5.6-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:03e4f1b10a8b8ff476eb2b73955590fadbcef978da1167c593114c5edf763960"},
-    {file = "duckdb-1.5.6-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:34623eaabd2c66ba5c20f1a39486321c3b7d32e4e0e001ced95f81e3372dd361"},
-    {file = "duckdb-1.5.6-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:56c0f71c6bee982e9c30568bb12371bf66b26bf129c75d8d7f60bc69d6590a2c"},
-    {file = "duckdb-1.5.6-cp311-cp311-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:73b108c04c932b36c2fa4e41110cc1c3c8cd510eb49f065f92d050be8e6929fd"},
-    {file = "duckdb-1.5.6-cp311-cp311-win_amd64.whl", hash = "sha256:dda311932cf5aae955a53fe28a4fc1700c2ab5fa02dc1f165abdd5ec6c39141e"},
-    {file = "duckdb-1.5.6-cp311-cp311-win_arm64.whl", hash = "sha256:df5ae02af278e084f54a9730a9f4f211ed736d0bd8f3bc12af925c2effb5b33d"},
-    {file = "duckdb-1.5.6-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:48d07d0651aaeac2c3974afd37599970154b7b79b54c18f27c319c14ccf98d9d"},
-    {file = "duckdb-1.5.6-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:79de3dfa8705b1ba0d59e7e3252e40ff399e0afd12f485502a6c7bf7c2fd809a"},
-    {file = "duckdb-1.5.6-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:dcccce20965e6986cd083fdf192c461685ad0b93cd1ccd0b2a8207f1185f078b"},
-    {file = "duckdb-1.5.6-cp312-cp312-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:ce89a1025a5317ebe9c520876c48032b5247ac574865486648b1a004f6009875"},
-    {file = "duckdb-1.5.6-cp312-cp312-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:bc9619ed7d4ffa117b5155d84b44794366bb6635178d78ed5e13a6024845c757"},
-    {file = "duckdb-1.5.6-cp312-cp312-win_amd64.whl", hash = "sha256:09ff51b230219f0d8b47fc8a1e17fb595ba9fab0c3d96a6de4d00b8ff86b3cf1"},
-    {file = "duckdb-1.5.6-cp312-cp312-win_arm64.whl", hash = "sha256:b8d795c8b2d5634b3269f974aa97f1fdf878f62f032317a52252a151b693fb1e"},
-    {file = "duckdb-1.5.6-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:ae352646374cacf48e9981cf031191c494865192fc436d13667a2531fc5d1da3"},
-    {file = "duckdb-1.5.6-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:5a1261e90785e9d29953293e44f60fa073bd1137098924e8de21a037a861b051"},
-    {file = "duckdb-1.5.6-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:97dd7a555b8f5298b76bc7d48a11cb2c64336e8de9bfde783cffb86ea9f54807"},
-    {file = "duckdb-1.5.6-cp313-cp313-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:364992ba1089a2b327391cfcb68fd0bd0ce9090cf293baef861a0ba6847abfee"},
-    {file = "duckdb-1.5.6-cp313-cp313-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:644f54ce99b3b61844bc9a3fe80e0aecb1ea4084b1fffc4396d1569db6111679"},
-    {file = "duckdb-1.5.6-cp313-cp313-win_amd64.whl", hash = "sha256:ced693d33ddcee2e5345f077d342c87d2aaa80e41c514e64c9ff2d4e5963c251"},
-    {file = "duckdb-1.5.6-cp313-cp313-win_arm64.whl", hash = "sha256:41ecc75bb9328d72d154a705c1a653d2c5c60f686a5c0c6578aa80020753c884"},
-    {file = "duckdb-1.5.6-cp314-cp314-macosx_10_15_universal2.whl", hash = "sha256:aa21d2ad803b2524326e8622d7d96b2bb1ff1d5b60368e1978ee805df9c21fb3"},
-    {file = "duckdb-1.5.6-cp314-cp314-macosx_10_15_x86_64.whl", hash = "sha256:8a1b2ad27d414068cbca06c55cfa802eece10f86ea4812ff082f8ab4cb25fc85"},
-    {file = "duckdb-1.5.6-cp314-cp314-macosx_11_0_arm64.whl", hash = "sha256:c79c6d222b1d015cde73b5139087186b00db65357fb4e2c94c2308fbbf465a72"},
-    {file = "duckdb-1.5.6-cp314-cp314-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1052b8050ef5696e2c0d8c836949c72f3dd11f0690466acbea739613e8e2750b"},
-    {file = "duckdb-1.5.6-cp314-cp314-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:19c5e485e59613b8878d1670bcaa7a010f53c5a4da5ae8e08863e5e529ca6182"},
-    {file = "duckdb-1.5.6-cp314-cp314-win_amd64.whl", hash = "sha256:ebcbd09cd8578ab1093393e9b16289cda0e8f1791ac595bf00eb5bad75c3cf00"},
-    {file = "duckdb-1.5.6-cp314-cp314-win_arm64.whl", hash = "sha256:820a8384faef11cd86068ea48c5da57ce2d8f1c7b3d2bdb9be3398317a7c3728"},
-    {file = "duckdb-1.5.6.tar.gz", hash = "sha256:166a91dbfacfc0c9f08cc76c0243cb6d3d4296bfab5bad72a3cfb63140a5b7c8"},
+    {file = "duckdb-2.0.1-cp311-cp311-macosx_10_15_universal2.whl", hash = "sha256:13b30d7a5894eba65b13692d7527c6ab34272ac356c9048bf5c6546bc3c8595e"},
+    {file = "duckdb-2.0.1-cp311-cp311-macosx_10_15_x86_64.whl", hash = "sha256:8d6ed58d7cd42d7f2afafa0c9900cd7842d07d7bd7c1f6a2f9e7fdb5dffda756"},
+    {file = "duckdb-2.0.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:6034635ec5da2d204e671858287aba90b9174d3e2773db6680f939cbfb810683"},
+    {file = "duckdb-2.0.1-cp311-cp311-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:dd8961476eb9e048d1e784eb6bad7aad39304d72b4e4fd8c021f1863b7ee6425"},
+    {file = "duckdb-2.0.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:eb32b389d99d14cbbec4c110f58237c77eacefc65ef6f737619f413c97a91a77"},
+    {file = "duckdb-2.0.1-cp311-cp311-win_amd64.whl", hash = "sha256:7e4ea6aa02ce732d589a2b30daea79c3ea4f1515b6d05ede93fe687007aaf62b"},
+    {file = "duckdb-2.0.1-cp311-cp311-win_arm64.whl", hash = "sha256:f8c5bf863b967ee1fa9b068d1a048c9a3b4b11ad8c17d57df70cd50b67334a10"},
+    {file = "duckdb-2.0.1-cp312-abi3-macosx_10_15_universal2.whl", hash = "sha256:4c70c88a9cfb4dc6d4b1892da39a2974e6b51b67845cc12e192a99ec4e41b211"},
+    {file = "duckdb-2.0.1-cp312-abi3-macosx_10_15_x86_64.whl", hash = "sha256:f9458590d4f88d3c862393e3f709c097dc61dcb68533cc895b5d91545736bed6"},
+    {file = "duckdb-2.0.1-cp312-abi3-macosx_11_0_arm64.whl", hash = "sha256:68ff6c4ff3dda16762019db0591ee775954094c266f99e16212884a4e656009d"},
+    {file = "duckdb-2.0.1-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:ba06918b64d4061bd9ed722dc10adf66f9a10f96426e2403db93a36f590ba3dc"},
+    {file = "duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:39ffeb136abed770a496e5592a464f18a07b1543e7ddb1ff6453215e179f1647"},
+    {file = "duckdb-2.0.1-cp312-abi3-win_amd64.whl", hash = "sha256:67a7dab509897ec1f1d46283783edb8fdc005f02fde6e263fb77a8a3bf7f1b85"},
+    {file = "duckdb-2.0.1-cp312-abi3-win_arm64.whl", hash = "sha256:c73e8f28853c66d0590ec1bd35ee6ef837ccd50fa4b429149f79ec57e0f0556a"},
+    {file = "duckdb-2.0.1.tar.gz", hash = "sha256:5b3f493140e35b75298ee0fc606d98e3065e8601e64fe81b09326de7a6fd68e0"},
 ]
 
 [package.extras]
 all = ["adbc-driver-manager", "fsspec", "ipython", "numpy", "pandas", "pyarrow"]
+
+[[package]]
+name = "duckdb-core-ext-ducklake"
+version = "2.0.1"
+description = "The DuckDB ducklake extension for DuckDB 2.0.1, installed into a shared extension directory"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-macosx_12_0_arm64.whl", hash = "sha256:bffc1ea684f3dfcb0da328f176301663302614592935f44a965a7935eb2a6829"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:6ff5fcb5803a8877c3123930c3dc955f1109afcaa93109a6468a36cd4c858334"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:624ec90c1e811db5fb585947467646e26302146e5ba83ef59570cca48488ccd1"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:79903ee87827883835df8d26e6b3a84874545767e89b82b71694b24e0f9ec5b2"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:b9844807f06a5b65eea5c7a22f80432f10cd3dd12103f174c01d6be8f9be0a51"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:80d223374489982b543cc4ef866064eec79b12b19822ff268aefdfb2608030fe"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-win_amd64.whl", hash = "sha256:199a6cb7f2b24f07fb6ef286b2ebb4368376f7b4090d6eb014be601bb1771ae8"},
+    {file = "duckdb_core_ext_ducklake-2.0.1-py3-none-win_arm64.whl", hash = "sha256:6ff3213073cd54834875cf8821244b9d5ac7c0dc55bf5e180d2c4c35b2a76e08"},
+]
+
+[[package]]
+name = "duckdb-core-ext-httpfs"
+version = "2.0.1"
+description = "The DuckDB httpfs extension for DuckDB 2.0.1, installed into a shared extension directory"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-macosx_12_0_arm64.whl", hash = "sha256:2d4d126c005fcef95a4c8219760cad6e8af411d1b2735c8117304c20c9a8f2cc"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:93a1bf0701add2c888120e4c2b1430ce9ea9e849df0ad049bfcaea0d3a254441"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:4ee3dc1e86ae84faee165d785e2fcac101911ac65924f91af4e9d326fcee6841"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:6878fc898adce8eddfe4a1e26a02a93ad096c58629a3054938a655d127159675"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:65e050ec5d01a43ba6dd5dafd4a92a6c65a07c4bac32fb32b78d4669d3c241c2"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:4144cbc89cddea0b7ce84f6156ae5c3c097d19ca01d563b571663a446a86f4ed"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-win_amd64.whl", hash = "sha256:92c2f6d856a97031fc03f3401d76da6a1ea7c5b64ee5eeb96fcc485fade83da8"},
+    {file = "duckdb_core_ext_httpfs-2.0.1-py3-none-win_arm64.whl", hash = "sha256:2db21c36d49d59819c2c1c46a2b2b0190843749c1dce01f3e8d769296e6a80f0"},
+]
+
+[[package]]
+name = "duckdb-core-ext-postgres"
+version = "2.0.1"
+description = "The DuckDB postgres_scanner extension for DuckDB 2.0.1, installed into a shared extension directory"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-macosx_12_0_arm64.whl", hash = "sha256:cb7a8a3e12389ed8a80440b14d765c9f976c765be98924178c8fc3a7093e7d1d"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:6d88469be3438cc31d160e76c8ffa1b6af79cd42a057e90f6307138bc45361ea"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:0bc6ad205292191ec2c2d4893f5bae12b83b030ff4d043dcaadadf167ff660e0"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:97319215eb43c9363c4d9d3828c8a69b87b653060e90a8ba29dab3a674f48daa"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:4418c0302e9802f10b5acac22c6af0728e20776573d0abba939ff3b44e6b24e6"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:f04bce4c5e3da9534954783845904bacca95bf93523a6d06e9680cf6b6c7fc5a"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-win_amd64.whl", hash = "sha256:86c827efc4c17e7dddeafda8e3943d09cd590387cc219480c5a54e25fd2bb08c"},
+    {file = "duckdb_core_ext_postgres-2.0.1-py3-none-win_arm64.whl", hash = "sha256:9e8a4ad382e763ea3826a0b65cdd15ca0ba0cff1dad59137876cf146a3cc45c9"},
+]
+
+[[package]]
+name = "duckdb-core-ext-sqlite"
+version = "2.0.1"
+description = "The DuckDB sqlite_scanner extension for DuckDB 2.0.1, installed into a shared extension directory"
+optional = false
+python-versions = ">=3.8"
+groups = ["main"]
+files = [
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-macosx_12_0_arm64.whl", hash = "sha256:5d22996efa010c96354bfd8fb5602c8d00b279438ab9ca879527d4d96366cab8"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-macosx_12_0_x86_64.whl", hash = "sha256:7c6129f2e1090dbb8a0704bbb69556e0b76fc20bebc9b8cb20e77665dc28fe92"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:dca66222a9406573775654f32dd90c134293505a2ca093e18e373daa719a6fd3"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:49d5e8fa78f380ce4fc2709d15b35c67a6188ba36864cf74ffe2c2d4d625dfae"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:a4481f98dcbb82078d8cdb868b13082b92492384c7d2d667d249315fc88ad8fa"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:73b7d1905e277723cf97220a66f84f0e76ed21f2a5a1325c6d6f0c51e48ef69d"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-win_amd64.whl", hash = "sha256:9d70ffe3efd4a171d535b11585114cef7a788f9e592c20e5fa41f8cd1c2286eb"},
+    {file = "duckdb_core_ext_sqlite-2.0.1-py3-none-win_arm64.whl", hash = "sha256:3c42bd209c04f7c4e88e76330d3ceab0561d593a02056de56c61a6f49d8a2c5b"},
+]
 
 [[package]]
 name = "executing"
@@ -1377,6 +1436,44 @@ files = [
 
 [package.extras]
 tests = ["asttokens (>=2.1.0)", "coverage-enable-subprocess", "coverage[toml]", "ipython", "littleutils", "pysource-minimize (>=0.10.1)", "pytest", "rich ; python_version >= \"3.11\""]
+
+[[package]]
+name = "factory-boy"
+version = "3.3.3"
+description = "A versatile test fixtures replacement based on thoughtbot's factory_bot for Ruby."
+optional = false
+python-versions = ">=3.8"
+groups = ["dev"]
+files = [
+    {file = "factory_boy-3.3.3-py2.py3-none-any.whl", hash = "sha256:1c39e3289f7e667c4285433f305f8d506efc2fe9c73aaea4151ebd5cdea394fc"},
+    {file = "factory_boy-3.3.3.tar.gz", hash = "sha256:866862d226128dfac7f2b4160287e899daf54f2612778327dd03d0e2cb1e3d03"},
+]
+
+[package.dependencies]
+Faker = ">=0.7.0"
+
+[package.extras]
+dev = ["Django", "Pillow", "SQLAlchemy", "coverage", "flake8", "isort", "mongoengine", "mongomock", "mypy", "tox", "wheel (>=0.32.0)", "zest.releaser[recommended]"]
+doc = ["Sphinx", "sphinx-rtd-theme", "sphinxcontrib-spelling"]
+
+[[package]]
+name = "faker"
+version = "40.83.0"
+description = "Faker is a Python package that generates fake data for you."
+optional = false
+python-versions = ">=3.10"
+groups = ["dev"]
+files = [
+    {file = "faker-40.83.0-py3-none-any.whl", hash = "sha256:0e801b48607cb527c5b8758fb69f07fd5e627ac022e86882fbfb97e7db4273dc"},
+    {file = "faker-40.83.0.tar.gz", hash = "sha256:f3eccb1df45a24323b374a7a4c9a3bf2ed3cac6d22b82651a6e0f312cf662c73"},
+]
+
+[package.dependencies]
+tzdata = {version = "*", markers = "platform_system == \"Windows\""}
+
+[package.extras]
+image = ["pillow"]
+tzdata = ["tzdata"]
 
 [[package]]
 name = "filelock"
@@ -2352,6 +2449,18 @@ groups = ["main"]
 files = [
     {file = "itsdangerous-2.2.0-py3-none-any.whl", hash = "sha256:c6242fc49e35958c8b15141343aa660db5fc54d4f13a1db01a3f5891b98700ef"},
     {file = "itsdangerous-2.2.0.tar.gz", hash = "sha256:e0050c0b7da1eea53ffaf149c0cfbb5c6e2e2b69c4bef22c81fa6eb73e5f6173"},
+]
+
+[[package]]
+name = "janus"
+version = "2.1.1"
+description = "Mixed sync-async queue to interoperate between asyncio tasks and classic threads"
+optional = false
+python-versions = ">=3.11"
+groups = ["main"]
+files = [
+    {file = "janus-2.1.1-py3-none-any.whl", hash = "sha256:911e2bbca194922540265eacdbae3ce048a47df0c7e6cfa043b7e5fb61cbdfde"},
+    {file = "janus-2.1.1.tar.gz", hash = "sha256:da6197870a8c634fed91698b5fd9725c33b83cb693baabf264320d7773e53659"},
 ]
 
 [[package]]
@@ -5908,19 +6017,23 @@ typing-extensions = ">=4.12.2"
 
 [[package]]
 name = "ssb-parquedit"
-version = "0.1.4"
+version = "0.2.0"
 description = "SSB Parquedit"
 optional = false
 python-versions = ">=3.12"
 groups = ["main"]
 files = [
-    {file = "ssb_parquedit-0.1.4-py3-none-any.whl", hash = "sha256:0c9cf9ec12825a897d74e92e3ca47b2fabd17f1044f98220de81eaf8168f6f59"},
-    {file = "ssb_parquedit-0.1.4.tar.gz", hash = "sha256:b3329fb556def988cf07592adfb628bdb3c66243296b4d8195d355f8bfd1b814"},
+    {file = "ssb_parquedit-0.2.0-py3-none-any.whl", hash = "sha256:dcedaf70652ac003ccd9776d7d080fc18aa3e915eb8eae13de893b1282307b52"},
+    {file = "ssb_parquedit-0.2.0.tar.gz", hash = "sha256:78285e3781bf750ac55e4a1cc261a444cd7bcecf2dd0b5b0079c1506489f0727"},
 ]
 
 [package.dependencies]
 click = ">=8.0.1"
-duckdb = "1.5.6"
+duckdb = "2.0.1"
+duckdb-core-ext-ducklake = "2.0.1"
+duckdb-core-ext-httpfs = "2.0.1"
+duckdb-core-ext-postgres = "2.0.1"
+duckdb-core-ext-sqlite = "2.0.1"
 gcsfs = ">=2026.1.0,<2027.0.0"
 pandas = ">=3.0.0,<4.0.0"
 polars = ">=1.38.1,<2.0.0"
@@ -6254,11 +6367,12 @@ version = "2026.6"
 description = "Provider of IANA time zone data"
 optional = false
 python-versions = ">=2"
-groups = ["main"]
+groups = ["main", "dev"]
 files = [
     {file = "tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"},
     {file = "tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d"},
 ]
+markers = {dev = "platform_system == \"Windows\""}
 
 [[package]]
 name = "tzlocal"
@@ -6822,4 +6936,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "7bc42b79846b4170202344bdb94ce9eaf0f9e5a9c771cc95cd2f8d50ff160d65"
+content-hash = "d1b453601d531aafa0c0f6e4f6cb78d0ed554d318345f0a4ed68068866be8c1d"

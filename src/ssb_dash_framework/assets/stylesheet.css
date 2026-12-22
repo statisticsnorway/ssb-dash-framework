@@ -3078,7 +3078,8 @@ REMOVE BOOTSTRAP ROUNDING
 
 .dark-mode .ssb-input label,
 .dark-mode .ssb-dropdown-card .dropdown-label,
-.dark-mode .ssb-text-area label {
+.dark-mode .ssb-text-area label,
+.dark-mode .ssb-radio-buttons label {
   color: var(--ssb-dark-text);
 }
 
@@ -3088,10 +3089,11 @@ REMOVE BOOTSTRAP ROUNDING
 
 .dark-mode .ssb-input input,
 .dark-mode .ssb-text-area textarea,
+.dark-mode div.ssb-input input.ssb-input[readonly],
 .dark-mode .ssb-text-area .comment-textarea {
   background-color: var(--ssb-dark-bg-secondary);
   color: var(--ssb-dark-text);
-  border-color: var(--ssb-dark-border-strong);
+  border-color: var(--ssb-dark-border-strong) !important;
 }
 
 .dark-mode .ssb-input input::placeholder,
@@ -3118,6 +3120,13 @@ REMOVE BOOTSTRAP ROUNDING
 
 .dark-mode .ssb-text-area {
   border-color: var(--ssb-dark-border-strong);
+}
+
+.dark-mode .DataEditor-main-view .microlayout-textarea-field,
+.dark-mode .DataEditor-main-view .ssb-input {
+  background-color: var(--ssb-dark-bg-secondary);
+  color: var(--ssb-dark-text);
+  border-color: var(--ssb-dark-border);
 }
 
 /* =========================
@@ -3294,7 +3303,9 @@ REMOVE BOOTSTRAP ROUNDING
   border-color: var(--ssb-dark-border-strong);
 }
 
-.dark-mode .ssb-dropdown .dash-dropdown-value {
+.dark-mode .ssb-dropdown .dash-dropdown-value,
+.dark-mode .ssb-dropdown .dash-dropdown-value-count,
+.dark-mode .dash-dropdown-action-button {
   color: var(--ssb-dark-text);
 }
 
@@ -3588,7 +3599,6 @@ REMOVE BOOTSTRAP ROUNDING
   border-color: rgba(255, 255, 255, 0.15);
 }
 
-
 /* ------------------------------------------------------------
    Body cells
    ------------------------------------------------------------ */
@@ -3717,6 +3727,39 @@ REMOVE BOOTSTRAP ROUNDING
   border-radius: 0 !important;
 }
 
+/* ============================================================
+   DATA EDITOR Dark mode
+   ============================================================ */
+
+.dark-mode .DataEditorInfoRow-info-row .card,
+.dark-mode .DataEditor-sidebar .card,
+.dark-mode .DataEditor-helper-row,
+.dark-mode .DataEditor-main-view.card,
+.dark-mode .DataEditor-main-view.card card-group {
+  border-radius: 8px;
+  background-color: var(--ssb-dark-bg-secondary);
+  border: none;
+  margin-bottom: 0.6rem;
+  color: var(--ssb-dark-text);
+}
+
+.dark-mode .dbc input.microlayout-input-readonly:not([type=radio]):not([type=checkbox]),
+.dark-mode .form-control.microlayout-textarea-readonly[readonly],
+.dark-mode .ssb-input.form-control,
+.dark-mode .DataEditorContactInfo-body input.ssb-input,
+.dark-mode .DataEditorContactInfo-body textarea[readonly] {
+  background-color: var(--ssb-dark-bg-tertiary) !important;
+  color: var(--ssb-dark-text-secondary) !important;
+  border-color: var(--ssb-dark-border-strong) !important;
+}
+
+/* Variable selector */
+
+.dark-mode #variable-selector-offcanvas .form-control {
+  background-color: var(--ssb-dark-bg-tertiary) !important;
+  border-color: var(--ssb-dark-border-strong) !important;
+}
+
 /*
 Theme consistency — normalize dark theme to match light (Lumen) standards
 */
@@ -3766,6 +3809,7 @@ Main layout
 .main-layout-offcanvas-variable-selector {
   width: 22%;
   height: 100%;
+  font-family: "Roboto", sans-serif;
 }
 
 .main-layout-tab-container {
@@ -3921,6 +3965,11 @@ Variable selector
 .variable-selector-cardbody-content {
   display: grid;
   grid-template-columns: 100%;
+}
+
+
+.variable-selector-card .card-body .card-title {
+  font-size: 16px !important;
 }
 
 /*
@@ -4292,9 +4341,13 @@ DataEditor
   cursor: not-allowed;
 }
 
-.DataEditor-main-view .ssb-input {
-  max-width: 12rem;
+.DataEditor-main-view .ssb-input .form-control {
+  max-width: 10rem;
   margin-bottom: 3px;
+}
+
+.DataEditor-main-view .ssb-input label {
+  max-width: 12rem !important;
 }
 
 .microlayout-label {
@@ -4312,16 +4365,16 @@ DataEditor
 
 .DataEditor-main-view .microlayout-textarea textarea {
   min-height: 7rem;
-  max-width: 10rem;
+  max-width: 12rem !important;
+  font-size: 15px;
 }
 
-.microlayout-textarea textarea {
+.microlayout-textarea-field textarea {
   font-family: "Roboto", sans-serif !important;
   background: #fff;
   border: 1px solid #274247;
   box-sizing: border-box;
   color: #162327;
-  font-size: 15px;
   padding: 12px;
   resize: vertical;
 }
@@ -4329,12 +4382,6 @@ DataEditor
 .microlayout-textarea:hover textarea {
   border: 1px solid #00824d;
   outline: 1px solid #00824d;
-}
-
-.microlayout-textarea label {
-  color: #162327;
-  font-size: 14px;
-  margin-bottom: 5px;
 }
 
 .DataEditor-main-view .row {
@@ -4362,7 +4409,7 @@ DataEditor
 }
 
 .DataEditorContactInfo-body {
-  padding: 15px
+  padding: 15px;
 }
 
 .DataEditorContactInfo-body .col {
@@ -4378,7 +4425,6 @@ DataEditor
   border: none;
   margin-bottom: 0.6rem;
   color: #2e2e2e;
-
 }
 
 .DataEditorInfoRow-info-row .card-header {
@@ -4392,6 +4438,10 @@ DataEditor
   font-size: 16px;
   font-weight: 500;
   padding-top: 0.25rem;
+}
+
+.DataEditor-main-view.card {
+  margin-bottom: 6rem !important;
 }
 
 .DataEditor-sidebar .row {
@@ -4503,61 +4553,6 @@ ParquetEditor
 
 [id$="-parqueteditor-table"] {
   height: 100% !important;
-}
-
-/*
-Dark mode — ag-grid table overrides
-All tables use ag-theme-alpine which is light-only by default.
-When .dark-mode is on the body we override the ag-grid CSS variables
-to match the darkly Bootstrap theme.
-*/
-
-.dark-mode .ag-theme-alpine {
-  --ag-background-color: #303030;
-  --ag-foreground-color: #fff;
-  --ag-header-background-color: #222;
-  --ag-header-foreground-color: #fff;
-  --ag-odd-row-background-color: #3a3a3a;
-  --ag-border-color: rgba(255, 255, 255, 0.15);
-  --ag-row-hover-color: rgba(255, 255, 255, 0.08);
-  --ag-selected-row-background-color: rgba(55, 90, 127, 0.5);
-  --ag-range-selection-background-color: rgba(55, 90, 127, 0.3);
-  --ag-cell-horizontal-border: solid rgba(255, 255, 255, 0.08);
-  --ag-header-column-separator-color: rgba(255, 255, 255, 0.15);
-  --ag-input-focus-border-color: #375a7f;
-  --ag-chip-background-color: rgba(255, 255, 255, 0.1);
-  --ag-input-background-color: #3a3a3a;
-  --ag-disabled-foreground-color: rgba(255, 255, 255, 0.5);
-  --ag-modal-overlay-background-color: rgba(0, 0, 0, 0.5);
-  --ag-panel-background-color: #303030;
-  --ag-tool-panel-background-color: #2a2a2a;
-  --ag-filter-tool-panel-group-title-bar-background-color: #2a2a2a;
-  --ag-subheader-background-color: #272727;
-  --ag-subheader-toolbar-background-color: #272727;
-  --ag-control-panel-background-color: #2a2a2a;
-  --ag-side-panel-border-color: rgba(255, 255, 255, 0.15);
-}
-
-/*
-Dark mode — disabled inputs and textareas (e.g. se kontaktinfo)
-and enabled inputs in the variable selector offcanvas.
-Match the primary blue used by Bootstrap darkly tabs.
-*/
-
-.dark-mode .form-control:disabled,
-.dark-mode .form-control[readonly],
-.dark-mode textarea:disabled,
-.dark-mode textarea[readonly] {
-  background-color: #375a7f !important;
-  color: #fff !important;
-  border-color: #4a6fa5 !important;
-  opacity: 1 !important;
-}
-
-.dark-mode #variable-selector-offcanvas .form-control {
-  background-color: #375a7f !important;
-  color: #fff !important;
-  border-color: #4a6fa5 !important;
 }
 
 /*
