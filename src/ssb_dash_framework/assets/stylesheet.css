@@ -4441,7 +4441,7 @@ DataEditor
 }
 
 .DataEditor-main-view.card {
-  margin-bottom: 6rem;
+  margin-bottom: 6rem !important;
 }
 
 .DataEditor-sidebar .row {
