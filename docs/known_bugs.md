@@ -312,17 +312,6 @@ connection guide do this.
 
 ## ParquetEditor
 
-### 18. The *Cancel* button in the "Reason for change" window does nothing
-
-**Where:** [parquet_editor.py](https://github.com/statisticsnorway/ssb-dash-framework/blob/main/src/ssb_dash_framework/modules/parquet_editor.py#L215)
-
-The button `{module_number}-cancel-edit` has no callback. Because the window uses
-`backdrop="static"`, the user can not close it without confirming the change. The edited cell
-also keeps the new value in the table.
-
-**Possible fix:** add a callback that closes the window and restores the old value in the
-table data.
-
 ### 19. `apply_edits` fails when there is no change log
 
 **Where:** [parquet_editor.py](https://github.com/statisticsnorway/ssb-dash-framework/blob/main/src/ssb_dash_framework/modules/parquet_editor.py#L837)
