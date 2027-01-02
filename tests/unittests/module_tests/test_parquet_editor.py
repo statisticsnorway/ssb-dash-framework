@@ -1,16 +1,24 @@
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from typing import cast
 
 import pandas as pd
 import pytest
+from dash._callback import GLOBAL_CALLBACK_MAP
+from dash.exceptions import PreventUpdate
 from ssb_poc_statlog_model.change_data_log import ChangeDataLog
 
 from ssb_dash_framework import ParquetEditor
+from ssb_dash_framework import VariableSelectorOption
+from ssb_dash_framework import apply_edits
 from ssb_dash_framework import export_from_parqueteditor
 from ssb_dash_framework import get_export_log_path
 from ssb_dash_framework import get_log_path
-from ssb_dash_framework import VariableSelectorOption
+
 
 @pytest.fixture(autouse=True)
 def disable_bucket_check(monkeypatch):
@@ -197,3 +205,140 @@ def test_export_from_parqueteditor_existing_processlog(parquet_with_log):
             data_target=data_target,
             force_overwrite=False,
         )
+
+
+def _find_parquet_callback(
+    editor: ParquetEditor, component_id: str, prop: str
+) -> Callable[..., Any]:
+    prefix = f"{editor.module_number}-"
+    for key, entry in GLOBAL_CALLBACK_MAP.items():
+        if "callback" not in entry or prefix not in key:
+            continue
+        if {"id": component_id, "property": prop} in entry["inputs"]:
+            return cast(Callable[..., Any], entry["callback"].__wrapped__)
+    raise LookupError(
+        f"No callback in module {editor.module_number} listening to {component_id}.{prop}"
+    )
+
+
+def _make_editor(tmp_path: Path) -> tuple[ParquetEditor, Path]:
+    os.environ["DAPLA_USER"] = "tester"
+    VariableSelectorOption("id")
+    inndata_dir = tmp_path / "buckets" / "testbucket" / "inndata"
+    inndata_dir.mkdir(parents=True)
+    data_source = inndata_dir / "source.parquet"
+    pd.DataFrame({"id": [1, 2], "value": [10, 40]}).to_parquet(data_source)
+    editor = ParquetEditor(
+        statistics_name="TestStat",
+        id_vars=["id"],
+        data_source=str(data_source),
+        data_period="2024",
+    )
+    return editor, data_source
+
+
+def test_cancel_and_close_revert_unconfirmed_edit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    editor, data_source = _make_editor(tmp_path)
+    num = editor.module_number
+
+    load_cb = _find_parquet_callback(editor, "var-id", "value")
+    capture_cb = _find_parquet_callback(
+        editor, f"{num}-parqueteditor-table", "cellValueChanged"
+    )
+    cancel_cb = _find_parquet_callback(editor, f"{num}-cancel-edit", "n_clicks")
+    confirm_cb = _find_parquet_callback(editor, f"{num}-confirm-edit", "n_clicks")
+
+    row_data, _, table_data = load_cb("1")
+    assert row_data == table_data
+    assert table_data == [{"id": 1, "value": 10}, {"id": 2, "value": 40}]
+
+    # Edit A (10) -> B (20), then close the modal window without confirming
+    unconfirmed_edit = {
+        "rowIndex": 0,
+        "rowId": "0",
+        "data": {"id": 1, "value": 20},
+        "oldValue": 10,
+        "value": 20,
+        "colId": "value",
+        "timestamp": 1764168184878,
+    }
+    pending, is_open, _, _ = capture_cb([unconfirmed_edit])
+    assert is_open is True
+
+    # Opening the modal must not trigger a revert
+    monkeypatch.setattr(
+        "ssb_dash_framework.modules.parquet_editor.ctx",
+        SimpleNamespace(triggered_id=f"{num}-reason-modal"),
+    )
+    with pytest.raises(PreventUpdate):
+        cancel_cb(None, True, pending, table_data)
+
+    # Dismissing the modal (is_open -> False) reverts rowData to A (10) and clears pending_edit
+    is_open_after, restored_rows, cleared_pending = cancel_cb(
+        None, False, pending, table_data
+    )
+    assert is_open_after is False
+    assert restored_rows == [{"id": 1, "value": 10}, {"id": 2, "value": 40}]
+    assert cleared_pending is None
+    assert not editor.log_filepath.exists()
+
+    # Subsequent edit on the same cell starts from restored A (10) -> C (30) and is confirmed
+    confirmed_edit = {
+        "rowIndex": 0,
+        "rowId": "0",
+        "data": {"id": 1, "value": 30},
+        "oldValue": restored_rows[0]["value"],
+        "value": 30,
+        "colId": "value",
+        "timestamp": 1764168185000,
+    }
+    pending, _, _, _ = capture_cb([confirmed_edit])
+    monkeypatch.setattr(
+        "ssb_dash_framework.modules.parquet_editor.ctx",
+        SimpleNamespace(triggered_id=f"{num}-confirm-edit"),
+    )
+    is_open_after, _, updated_table_data, cleared_pending = confirm_cb(
+        1, 0, pending, "REVIEW", "Valid change", [], table_data, "1"
+    )
+    assert is_open_after is False
+    assert cleared_pending is None
+    assert updated_table_data == [{"id": 1, "value": 30}, {"id": 2, "value": 40}]
+
+    # Modal closing right after confirmation must NOT revert the confirmed change
+    monkeypatch.setattr(
+        "ssb_dash_framework.modules.parquet_editor.ctx",
+        SimpleNamespace(triggered_id=f"{num}-reason-modal"),
+    )
+    with pytest.raises(PreventUpdate):
+        cancel_cb(None, False, cleared_pending, updated_table_data)
+
+    # Clicking Cancel button on a later edit reverts to confirmed C (30), not initial A (10)
+    later_edit = {
+        "rowIndex": 0,
+        "rowId": "0",
+        "data": {"id": 1, "value": 99},
+        "oldValue": 30,
+        "value": 99,
+        "colId": "value",
+        "timestamp": 1764168186000,
+    }
+    pending, _, _, _ = capture_cb([later_edit])
+    monkeypatch.setattr(
+        "ssb_dash_framework.modules.parquet_editor.ctx",
+        SimpleNamespace(triggered_id=f"{num}-cancel-edit"),
+    )
+    is_open_after, restored_rows, cleared_pending = cancel_cb(
+        1, True, pending, updated_table_data
+    )
+    assert is_open_after is False
+    assert restored_rows == [{"id": 1, "value": 30}, {"id": 2, "value": 40}]
+    assert cleared_pending is None
+
+    # Re-opening / applying edits from the log succeeds without Old value mismatch
+    applied_df = apply_edits(data_source)
+    assert applied_df.to_dict(orient="records") == [
+        {"id": 1, "value": 30},
+        {"id": 2, "value": 40},
+    ]

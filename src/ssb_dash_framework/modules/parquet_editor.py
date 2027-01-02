@@ -340,6 +340,11 @@ class ParquetEditor(ModuleBase):
                 "data",
                 allow_duplicate=True,
             ),
+            Output(
+                f"{self.module_number}-pending-edit",
+                "data",
+                allow_duplicate=True,
+            ),
             Input(f"{self.module_number}-confirm-edit", "n_clicks"),
             Input(f"{self.module_number}-edit-comment", "n_submit"),
             State(f"{self.module_number}-pending-edit", "data"),
@@ -351,15 +356,20 @@ class ParquetEditor(ModuleBase):
             prevent_initial_call=True,
         )
         def confirm_edit(
-            n_clicks: int,
-            n_submit: int,
-            pending_edit: dict[str, Any],
+            n_clicks: int | None,
+            n_submit: int | None,
+            pending_edit: dict[str, Any] | None,
             reason: str,
-            comment: str,
+            comment: str | None,
             error_log: list[dict[str, Any]],
             table_data: list[dict[str, Any]],
             *dynamic_states: Any,
-        ) -> tuple[bool, list[dict[str, Any]], list[dict[str, Any]]]:
+        ) -> tuple[
+            bool,
+            list[dict[str, Any]],
+            list[dict[str, Any]],
+            dict[str, Any] | None,
+        ]:
             if not (n_clicks or n_submit):
                 logger.debug("Raising PreventUpdate")
                 raise PreventUpdate
@@ -380,7 +390,7 @@ class ParquetEditor(ModuleBase):
                     create_alert("Ingen pending edit funnet", "error", ephemeral=True),
                     *error_log,
                 ]
-                return False, error_log, table_data
+                return False, error_log, table_data, None
             if not comment or str(comment).strip() == "":
                 error_log = [
                     create_alert(
@@ -388,7 +398,7 @@ class ParquetEditor(ModuleBase):
                     ),
                     *error_log,
                 ]
-                return True, error_log, table_data
+                return True, error_log, table_data, pending_edit
 
             pending_edit["reason"] = reason
             pending_edit["comment"] = comment
@@ -403,6 +413,9 @@ class ParquetEditor(ModuleBase):
                     json.dumps(change_to_log, ensure_ascii=False, default=str) + "\n"
                 )
                 logger.debug("Change written.")
+            updated_table_data = self._apply_edit_to_table_data(
+                table_data, pending_edit
+            )
             error_log = [
                 create_alert(
                     "Prosesslogg oppdatert!",
@@ -411,7 +424,48 @@ class ParquetEditor(ModuleBase):
                 ),
                 *error_log,
             ]
-            return False, error_log, table_data
+            return False, error_log, updated_table_data, None
+
+        @callback(
+            Output(
+                f"{self.module_number}-reason-modal",
+                "is_open",
+                allow_duplicate=True,
+            ),
+            Output(
+                f"{self.module_number}-parqueteditor-table",
+                "rowData",
+                allow_duplicate=True,
+            ),
+            Output(
+                f"{self.module_number}-pending-edit",
+                "data",
+                allow_duplicate=True,
+            ),
+            Input(f"{self.module_number}-cancel-edit", "n_clicks"),
+            Input(f"{self.module_number}-reason-modal", "is_open"),
+            State(f"{self.module_number}-pending-edit", "data"),
+            State(f"{self.module_number}-parqueteditor-table-data-store", "data"),
+            prevent_initial_call=True,
+        )
+        def cancel_edit(
+            n_clicks: int | None,
+            is_open: bool,
+            pending_edit: dict[str, Any] | None,
+            table_data: list[dict[str, Any]] | None,
+        ) -> tuple[bool, list[dict[str, Any]], None]:
+            trigger_id = ctx.triggered_id
+            cancel_clicked = trigger_id == f"{self.module_number}-cancel-edit" and bool(
+                n_clicks
+            )
+            modal_dismissed = (
+                trigger_id == f"{self.module_number}-reason-modal" and not is_open
+            )
+            if not (cancel_clicked or modal_dismissed):
+                raise PreventUpdate
+            if not pending_edit or table_data is None:
+                raise PreventUpdate
+            return False, table_data, None
 
         if self.output and self.output_varselector_name:
             logger.debug(
@@ -488,6 +542,26 @@ class ParquetEditor(ModuleBase):
                         else self.output_varselector_name
                     ),
                 )
+
+    def _apply_edit_to_table_data(
+        self,
+        table_data: list[dict[str, Any]],
+        edit_dict: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        edited_row = edit_dict["data"]
+        col_id = edit_dict["colId"]
+        new_value = edit_dict["value"]
+        return [
+            (
+                {**row, col_id: new_value}
+                if all(
+                    str(row.get(var)) == str(edited_row.get(var))
+                    for var in self.id_vars
+                )
+                else row
+            )
+            for row in table_data
+        ]
 
     def _build_process_log_entry(self, edit_dict: dict[str, Any]) -> dict[str, Any]:
         reason_category = edit_dict["reason"]
